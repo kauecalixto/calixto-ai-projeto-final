@@ -836,6 +836,35 @@ export const methods = {
       latencyMs: z.number(),
     }),
   ),
+  // Agente com ferramentas: loop modelo -> ferramenta -> modelo, com limite de turnos e log de cada chamada.
+  "agent.loop": method(
+    ws
+      .extend({
+        prompt: z.string().min(1).max(4000),
+        maxTurns: z.number().int().min(1).max(20).optional(),
+        providers: z.array(z.string().min(1).max(40)).min(1).max(5).optional(),
+      })
+      .strict(),
+    z.object({
+      status: z.enum(["done", "max_turns", "model_error"]),
+      answer: z.string(),
+      turns: z.number().int(),
+      models: z.array(z.string()),
+      error: z.string().optional(),
+      toolLog: z.array(
+        z.object({
+          turn: z.number().int(),
+          tool: z.string(),
+          ok: z.boolean(),
+          durationMs: z.number(),
+          args: z.string(),
+          preview: z.string(),
+          injectionSuspected: z.boolean(),
+          refusedReason: z.string().optional(),
+        }),
+      ),
+    }),
+  ),
   // File Explorer & Git (Parte J - Requirements 31 & 32)
   "file.list": method(
     ws.extend({ path: z.string().optional() }).strict(),

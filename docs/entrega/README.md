@@ -1,0 +1,49 @@
+# Entrega do projeto final (PdA)
+
+Datas: apresentação e entrega em **17/12/2026** (última aula, 8 minutos por pessoa); correções e relatório individual até 21/12. Vídeo de pitch de até 3 minutos.
+
+## Para quem é
+Pessoas que trabalham com vários agentes de IA ao mesmo tempo e perdem o controle: qual agente está fazendo o quê, quem pode falar com quem, o que ele pode ler. O Calixto AI põe cada agente num terminal real em um canvas e usa os fios entre eles como permissões.
+
+## Onde cada requisito da rubrica está
+
+| Requisito | Onde |
+|---|---|
+| Produto de ponta a ponta | App desktop: `apps/desktop` (interface), `packages/agents` (daemon), `packages/core` (dados) |
+| Front e back | Renderer Electron + daemon por named pipe com token |
+| Dados persistidos | SQLite com migrações, backup e recuperação (`packages/core`, ADR 0002) |
+| Tratamento de erros | `ValidationError`/`ForbiddenError`, quarentena de banco corrompido, retry com backoff |
+| IA integrada, visível | Agentes em terminais (Claude Code, Codex etc.) e chat com tradução |
+| IA integrada, por trás dos panos | `agent.loop`: assistente do workspace com ferramentas |
+| Loop explícito, tools, limite | `packages/agents/src/loop/agent-loop.ts` (`for` com `maxTurns`, teto 20) |
+| Rodízio de modelos gratuitos | `packages/agents/src/loop/router.ts` e `rotation.ts` (Gemini, depois Groq) |
+| Evals | `packages/agents/evals/` e `pnpm --filter @calixto/agents eval:real` |
+| Prompt injection | `loop/untrusted.ts`, ferramentas somente leitura, `test/agent-loop-injection.test.ts` |
+| Logs de cada tool call | `toolLog` do resultado e evento `agent.loop` no log do workspace |
+| Estrutura de harness no repositório | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/skills/`, `memory/` |
+| Linter e CI | Biome (`pnpm lint`) e `.github/workflows/ci.yml` |
+| Agente de revisão | Job `revisao-ia` do CI (`scripts/review-agent.mjs`) |
+| Testes e2e | `apps/desktop/test` (Electron real) |
+| Specs EARS | `docs/spec/agent-loop-ears.md` |
+| `.env` fora do Git | `.gitignore`; as chaves ficam no cofre (`packages/core/src/secrets.ts`) |
+| Histórico do Git como relatório | Conventional Commits |
+| 2 PRs por pessoa | Ver "PRs" abaixo |
+
+## PRs
+As duas mudanças desta etapa estão em branches separadas, uma empilhada na outra: `feat/agent-loop` (base `main`) e `chore/qualidade-ci` (base `feat/agent-loop`). Para abrir: `gh pr create --base main --head feat/agent-loop` e, depois, `gh pr create --base feat/agent-loop --head chore/qualidade-ci`. É preciso que o repositório tenha um `origin` no GitHub.
+
+## Roteiro do vídeo de pitch (3 min)
+1. (0:00) Problema: "Quem usa vários agentes de IA perde o controle de quem faz o quê."
+2. (0:25) Demonstração: dois agentes em terminais no canvas; ligar um fio dá permissão de um falar com o outro.
+3. (1:10) Assistente do workspace (`agent.loop`): pergunta sobre os arquivos; mostrar o log de cada ferramenta chamada.
+4. (1:50) Segurança: um README malicioso tenta mandar vazar o `.env`; o agente só resume e o log mostra as ações recusadas.
+5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos), testes com mutação, instaladores para Windows, Linux e macOS.
+
+## Roteiro da apresentação (8 min)
+1. Dor e público (1 min). 2. Arquitetura: app, daemon, núcleo (1,5 min). 3. O loop do agente em código: `for`, ferramentas, limite, log (2 min). 4. Evals e prompt injection com mutação: mostrar um teste falhando quando a defesa é removida (2 min). 5. CI e histórico do Git (1 min). 6. Limites honestos e próximos passos (0,5 min).
+
+## Formulário de entrega
+Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
+
+## Limites (honestidade)
+Nenhum modelo real foi chamado nos testes automatizados (não havia chaves); o `eval:real` está pronto para rodar com chaves. A interface ainda não tem botão para o `agent.loop`: ele é chamado pelo protocolo do daemon.

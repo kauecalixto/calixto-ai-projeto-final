@@ -13,6 +13,7 @@ const entries = [];
 for (const [provider, key] of [
   ["google", process.env.GEMINI_API_KEY],
   ["groq", process.env.GROQ_API_KEY],
+  ["nvidia", process.env.NVIDIA_API_KEY],
 ]) {
   const preset = PROVIDER_PRESETS[provider];
   if (key && preset) entries.push({ client: createOpenAiCompatClient({ id: `${provider}/${preset.model}`, baseUrl: process.env.REVIEW_API_BASE_URL ?? preset.baseUrl, model: preset.model, apiKey: key }) });

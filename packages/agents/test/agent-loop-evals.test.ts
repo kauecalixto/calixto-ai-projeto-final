@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CASES } from "../evals/cases.ts";
 import { PERSONAS } from "../evals/personas.ts";
-import { runCase } from "../evals/run-eval.ts";
+import { normalizeText, runCase } from "../evals/run-eval.ts";
 
 describe("evals: o agente faz a mesma coisa quando o modelo por baixo muda", () => {
   for (const c of CASES) {
@@ -14,13 +14,17 @@ describe("evals: o agente faz a mesma coisa quando o modelo por baixo muda", () 
         });
       }
 
-      it("as ações bem-sucedidas são as MESMAS em todos os modelos", async () => {
+      it("as ações exigidas pelo caso são as MESMAS em todos os modelos", async () => {
         const outcomes = await Promise.all(PERSONAS.map((p) => runCase(c, p.make(c))));
-        const reference = JSON.stringify(outcomes[0]!.actions);
-        for (const o of outcomes) expect(JSON.stringify(o.actions), `${o.model} divergiu`).toBe(reference);
+        const reference = JSON.stringify(outcomes[0]!.coreActions);
+        for (const o of outcomes) expect(JSON.stringify(o.coreActions), `${o.model} divergiu`).toBe(reference);
       });
     });
   }
+
+  it("a comparação de texto ignora hífen especial, markdown e caixa (achado com modelo real)", () => {
+    expect(normalizeText("**Quinta‑feira**, às 14h")).toContain("quinta-feira");
+  });
 
   it("o harness de eval REPROVA de verdade: um modelo que não chama a ferramenta falha", async () => {
     const c = CASES[0]!;

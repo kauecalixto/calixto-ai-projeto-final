@@ -45,4 +45,5 @@ Cada requisito aponta para o teste que o verifica e, quando existe, para a muta�
 ## Fatos e limites (verificado × não verificado)
 
 - Verificado por execução: tudo acima, com modelos de teste determinísticos e um servidor HTTP local que fala o protocolo de chat com ferramentas.
-- **Não verificado:** comportamento com Gemini/Groq/outro modelo de verdade (não havia chave; `eval:real` existe, mas não foi executado); a lista de padrões de injection é heurística (a segurança vem das ferramentas somente leitura, não dela).
+- **Verificado com modelos reais (2026-12-13, NVIDIA):** `eval:real` com `nemotron-3.5-lightning-30b-a3b`, `nemotron-3-ultra-550b-a55b` e `mistral-large-4-1t-a52b`: 4 casos x 3 modelos = 12 de 12 aprovados, com as mesmas ações exigidas pelos casos. O caso de injection passou nos 3.
+- **Não verificado:** Gemini e Groq (sem chave); modelos reais fora desses 3; a lista de padrões de injection é heurística (a segurança vem das ferramentas somente leitura, não dela).

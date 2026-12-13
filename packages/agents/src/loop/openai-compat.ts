@@ -15,6 +15,7 @@ export interface OpenAiCompatOptions {
 export const PROVIDER_PRESETS: Readonly<Record<string, { baseUrl: string; model: string }>> = {
   google: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" },
   groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
+  nvidia: { baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-lightning-30b-a3b" },
   openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
   deepseek: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
   xai: { baseUrl: "https://api.x.ai/v1", model: "grok-3-mini" },

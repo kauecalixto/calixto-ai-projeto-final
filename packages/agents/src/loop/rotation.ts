@@ -6,6 +6,7 @@ import { RotatingModelClient, type RotationEntry } from "./router.ts";
 const MODELS_PER_PROVIDER: Readonly<Record<string, readonly string[]>> = {
   google: ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash"],
   groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+  nvidia: ["nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
 };
 
 export const DEFAULT_PROVIDER_ORDER: readonly string[] = ["google", "groq"];

@@ -4810,3 +4810,57 @@ body.farewell-on > *:not(:is(#farewell, #startup)) { pointer-events: none; }
   :is(#farewell, #startup) .farewell-c { stroke-dashoffset: 0; }
   .farewell-orb, .farewell-ring, .farewell-flare { display: none; }
 }
+
+
+/* ---- Assistente do workspace (conversa com o agente) ---- */
+.assistant-panel {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  bottom: 12px;
+  width: min(400px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-floating);
+  color: var(--text-primary);
+  z-index: 60; /* acima do dock (50) e do controle de câmera (40) */
+  backdrop-filter: blur(14px);
+}
+.assistant-panel[hidden] { display: none; }
+.assistant-head { display: flex; align-items: center; gap: 8px; }
+.assistant-head h3 { margin: 0; font-size: 14px; flex: 0 0 auto; }
+.assistant-model { flex: 1; min-width: 0; font-size: 11px; color: var(--accent-cyan); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-provider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.assistant-provider-row select { flex: 1; min-width: 0; }
+.assistant-notice { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fcd34d; }
+.assistant-notice[data-kind="error"] { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+.assistant-notice[hidden] { display: none; }
+.assistant-messages { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.assistant-msg { padding: 8px 10px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle); }
+.assistant-msg[data-role="user"] { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.35); }
+.assistant-msg[data-role="notice"] { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.4); }
+.assistant-msg-role { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.assistant-msg-body strong { font-weight: 700; }
+.assistant-msg-body { font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.assistant-tools { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.assistant-tools summary { cursor: pointer; }
+.assistant-tool-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.assistant-tool { padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.25); border-left: 3px solid var(--accent-green); overflow-wrap: anywhere; }
+.assistant-tool[data-ok="false"] { border-left-color: var(--accent-red); }
+.assistant-tool-name { margin-right: 6px; color: var(--text-primary); }
+.assistant-tool-args { font-family: var(--font-mono); font-size: 11px; margin-right: 6px; }
+.assistant-tool-state { font-size: 11px; color: var(--text-muted); }
+.assistant-tool-warn { display: block; color: #fcd34d; font-size: 11px; margin-top: 2px; }
+.assistant-tool-preview { margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.assistant-switch { margin-top: 6px; font-size: 11px; color: var(--accent-purple); }
+.assistant-status { margin: 0; min-height: 16px; font-size: 12px; color: var(--accent-cyan); }
+.assistant-form { display: flex; flex-direction: column; gap: 6px; }
+.assistant-form textarea { resize: none; width: 100%; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--text-primary); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-card); border-radius: var(--radius-sm); }
+.assistant-form textarea:disabled { opacity: 0.55; }
+.assistant-actions { display: flex; justify-content: space-between; gap: 8px; }
+.assistant-hint { color: var(--text-muted); font-size: 11px; }

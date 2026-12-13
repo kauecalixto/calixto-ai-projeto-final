@@ -4,6 +4,12 @@ import {
   type ErrorCode, type EventName, type MethodName, type MethodParams, type MethodResult, type WireEvent,
 } from "./schemas.ts";
 
+/**
+ * Métodos que esperam um modelo de IA responder (várias chamadas em sequência) e por isso levam bem mais que os 10-15 s
+ * das demais requisições. Têm teto próprio; o resto do protocolo continua com o tempo curto.
+ */
+const LONG_RUNNING_MS: Partial<Record<string, number>> = { "agent.loop": 300_000 };
+
 export class AgentsError extends Error {
   readonly code: ErrorCode | "CONNECTION_CLOSED" | "TIMEOUT";
   constructor(code: AgentsError["code"], message: string) {
@@ -57,7 +63,7 @@ export class AgentsClient {
   }
 
   async request<M extends MethodName>(method: M, params: MethodParams<M>): Promise<MethodResult<M>> {
-    const raw = await this.#send(method, params);
+    const raw = await this.#send(method, params, Math.max(this.#timeoutMs, LONG_RUNNING_MS[method] ?? 0));
     return methods[method].result.parse(raw) as MethodResult<M>;
   }
 
@@ -80,7 +86,7 @@ export class AgentsClient {
     return this.#socket;
   }
 
-  #send(method: string, params: unknown): Promise<unknown> {
+  #send(method: string, params: unknown, timeoutMs: number = this.#timeoutMs): Promise<unknown> {
     if (this.#closed) return Promise.reject(new AgentsError("CONNECTION_CLOSED", "connection closed"));
     const id = this.#nextId++;
     const line = `${JSON.stringify({ v: PROTOCOL_VERSION, id, method, params })}\n`;
@@ -92,8 +98,8 @@ export class AgentsClient {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#pending.delete(id);
-        reject(new AgentsError("TIMEOUT", `${method} timed out after ${this.#timeoutMs} ms`));
-      }, this.#timeoutMs);
+        reject(new AgentsError("TIMEOUT", `${method} timed out after ${timeoutMs} ms`));
+      }, timeoutMs);
       this.#pending.set(id, { resolve, reject, timer });
       this.#socket.write(line);
     });

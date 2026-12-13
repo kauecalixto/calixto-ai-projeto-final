@@ -134,6 +134,24 @@ M = [
     ("loop.18 log: a prévia do log perde a máscara (camada redundante: o read_file já mascara)", "agents",
      [("packages/agents/src/loop/agent-loop.ts", 'const safe = redactString(text).replace', 'const safe = text.replace')], "test/agent-loop.test.ts", "survive"),
 
+    # --- painel do Assistente (interface do agent.loop) ---
+    ("desktop.assistant.1 o texto do agente entra na pagina como HTML", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'if (text !== undefined) node.textContent = text;', 'if (text !== undefined) node.innerHTML = text;')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.2 o painel deixa perguntar sem workspace valido", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'const enabled = ready && !busy;', 'const enabled = !busy;')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.3 workspace sem pasta e aceito pela tela", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'if (typeof directory === "string" && directory.length > 0) {', 'if (true) {')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.4 as ferramentas usadas nao aparecem", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'if (m.role === "assistant" && m.tools && m.tools.length) {', 'if (false) {')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.5 a troca de modelo nao aparece", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'if (m.switched) {', 'if (false) {')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.6 erro de conexao mostra o texto cru do erro", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'if (code === "CONNECTION_CLOSED" || code === "TIMEOUT")', 'if (false)')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.7 o historico e unico para todos os workspaces", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'for (const m of id ? listFor(id) : [])', 'for (const m of id ? listFor("compartilhado") : [])')], "test/assistant.test.ts", "kill"),
+    ("loop.19 cliente: agent.loop volta a ter so o tempo curto de 15 s das demais requisicoes", "agents",
+     [("packages/protocol/src/client.ts", "Math.max(this.#timeoutMs, LONG_RUNNING_MS[method] ?? 0)", "this.#timeoutMs")], "test/agent-loop-daemon.test.ts", "kill"),
+
 ]
 
 

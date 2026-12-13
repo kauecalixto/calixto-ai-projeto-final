@@ -47,3 +47,18 @@ Cada requisito aponta para o teste que o verifica e, quando existe, para a muta�
 - Verificado por execução: tudo acima, com modelos de teste determinísticos e um servidor HTTP local que fala o protocolo de chat com ferramentas.
 - **Verificado com modelos reais (2026-12-13, NVIDIA):** `eval:real` com `nemotron-3.5-lightning-30b-a3b`, `nemotron-3-ultra-550b-a55b` e `mistral-large-4-1t-a52b`: 4 casos x 3 modelos = 12 de 12 aprovados, com as mesmas ações exigidas pelos casos. O caso de injection passou nos 3.
 - **Não verificado:** Gemini e Groq (sem chave); modelos reais fora desses 3; a lista de padrões de injection é heurística (a segurança vem das ferramentas somente leitura, não dela).
+
+## Interface (painel do Assistente)
+
+Testes em `apps/desktop/test/assistant.test.ts` (app Electron real; modelo simulado por servidor HTTP local e, no último bloco, modelo real com `NVIDIA_API_KEY`). Mutações `desktop.assistant.1` a `7`.
+
+- **AL-050 (Estado)** Enquanto não houver workspace selecionado, ou o workspace não tiver pasta de projeto, o painel deve avisar e bloquear o envio; o daemon deve recusar mesmo assim. *Testes:* "sem workspace selecionado", "workspace SEM pasta". *Mutações:* assistant.2, assistant.3.
+- **AL-051 (Ubíquo)** A interface só deve conseguir enviar `workspaceId`, `prompt` e `providers`; pasta, raiz, ferramentas e mais de 20 turnos devem ser recusados pelo contrato antes de chegar ao daemon. *Teste:* "a interface não consegue fugir do contrato".
+- **AL-052 (Ubíquo)** O painel deve mostrar cada ferramenta usada (nome, argumentos, resultado ou motivo da recusa, aviso de ordem suspeita) e o modelo ativo. *Testes:* "consulta de arquivos", "arquivos de FORA", ".env", "prompt injection". *Mutação:* assistant.4.
+- **AL-053 (Evento)** Quando o modelo mudar (troca de provedor ou cota estourada no meio da conversa), o painel deve mostrar "Modelo trocado: A → B". *Teste:* "troca de modelo". *Mutação:* assistant.5.
+- **AL-054 (Ubíquo)** Todo texto vindo do agente ou das ferramentas deve entrar na página como texto, nunca como HTML. *Teste:* "texto do agente nunca vira HTML". *Mutação:* assistant.1.
+- **AL-055 (Indesejado)** Se a conexão com o daemon falhar, o painel deve mostrar uma frase curta com o código, sem pilha de erro, e continuar utilizável. *Teste:* "erro de conexão com o daemon". *Mutação:* assistant.6.
+- **AL-056 (Estado)** Enquanto o agente processa, o painel deve travar o campo e o botão e mostrar "Pensando…". *Teste:* "estado de processamento".
+- **AL-057 (Ubíquo)** O histórico deve ser separado por workspace. *Teste:* "cada workspace tem o seu histórico". *Mutação:* assistant.7.
+- **AL-058 (Ubíquo)** Os limites do daemon (8 turnos por padrão) devem continuar valendo pela interface. *Teste:* "limite de turnos preservado".
+- **AL-059 (Ubíquo)** O cliente do protocolo deve dar a `agent.loop` um tempo próprio (5 min), porque um modelo real leva mais que os 15 s das demais requisições. *Teste:* `agent-loop-daemon.test.ts`. *Mutação:* loop.19. Defeito achado ao rodar o painel com a NVIDIA real.

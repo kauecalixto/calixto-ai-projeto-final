@@ -168,6 +168,8 @@
     ["No modo conversa, mostra um botão para ver o texto como foi enviado ao agente e a resposta no idioma original.", "In chat mode, shows a button to see the text as it was sent to the agent and the reply in its original language.", "En el modo conversación, muestra un botón para ver el texto tal como se envió al agente y la respuesta en el idioma original.", "En mode conversation, affiche un bouton pour voir le texte tel qu'il a été envoyé à l'agent et la réponse dans la langue d'origine.", "Zeigt im Chat-Modus eine Schaltfläche, um den an den Agenten gesendeten Text und die Antwort in der Originalsprache zu sehen.", "会話モードで、エージェントに送信したテキストと元の言語の返信を確認するボタンを表示します。", "在聊天模式下显示按钮，可查看发送给智能体的文本以及原语言的回复。", "In modalità conversazione mostra un pulsante per vedere il testo come è stato inviato all'agente e la risposta nella lingua originale."],
     // ---- assistente do workspace (mensagens montadas em assistant.js)
     ["Pensando…", "Thinking…", "Pensando…", "Réflexion…", "Denke nach…", "考え中…", "思考中…", "Sto pensando…"],
+    ["Cancelando…", "Cancelling…", "Cancelando…", "Annulation…", "Wird abgebrochen…", "キャンセル中…", "正在取消…", "Annullamento…"],
+    ["Pergunta cancelada.", "Question cancelled.", "Pregunta cancelada.", "Question annulée.", "Frage abgebrochen.", "質問をキャンセルしました。", "提问已取消。", "Domanda annullata."],
     ["Modelo: {model}", "Model: {model}", "Modelo: {model}", "Modèle : {model}", "Modell: {model}", "モデル: {model}", "模型：{model}", "Modello: {model}"],
     ["ok", "ok", "ok", "ok", "ok", "OK", "正常", "ok"],
     ["falhou", "failed", "falló", "échec", "fehlgeschlagen", "失敗", "失败", "non riuscita"],

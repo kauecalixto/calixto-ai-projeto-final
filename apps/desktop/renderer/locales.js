@@ -15,6 +15,7 @@
     ["Assistente", "Assistant", "Asistente", "Assistant", "Assistent", "アシスタント", "助手", "Assistente"],
     ["Assistente do workspace: conversa com o agente (somente leitura)", "Workspace assistant: chat with the agent (read-only)", "Asistente del espacio de trabajo: conversa con el agente (solo lectura)", "Assistant de l'espace de travail : discussion avec l'agent (lecture seule)", "Arbeitsbereich-Assistent: Chat mit dem Agenten (nur lesend)", "ワークスペースアシスタント: エージェントと会話（読み取り専用）", "工作区助手：与智能体对话（只读）", "Assistente del workspace: conversazione con l'agente (sola lettura)"],
     ["Assistente do workspace", "Workspace assistant", "Asistente del espacio de trabajo", "Assistant de l'espace de travail", "Arbeitsbereich-Assistent", "ワークスペースアシスタント", "工作区助手", "Assistente del workspace"],
+    ["Cancelar", "Cancel", "Cancelar", "Annuler", "Abbrechen", "キャンセル", "取消", "Annulla"],
     ["Fechar o assistente", "Close the assistant", "Cerrar el asistente", "Fermer l'assistant", "Assistent schließen", "アシスタントを閉じる", "关闭助手", "Chiudi l'assistente"],
     ["Provedor do modelo", "Model provider", "Proveedor del modelo", "Fournisseur du modèle", "Modellanbieter", "モデルのプロバイダー", "模型提供方", "Provider del modello"],
     ["Automático (Gemini, Groq, NVIDIA)", "Automatic (Gemini, Groq, NVIDIA)", "Automático (Gemini, Groq, NVIDIA)", "Automatique (Gemini, Groq, NVIDIA)", "Automatisch (Gemini, Groq, NVIDIA)", "自動 (Gemini, Groq, NVIDIA)", "自动（Gemini、Groq、NVIDIA）", "Automatico (Gemini, Groq, NVIDIA)"],

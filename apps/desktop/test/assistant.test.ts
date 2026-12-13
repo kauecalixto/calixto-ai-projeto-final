@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createWorkspace, invoke, launch, makeUserData, removeDir, type Running } from "./helpers.js";
 
 /**
@@ -37,6 +37,8 @@ function brain(body: any): Reply {
   const last = messages.at(-1);
   const toolMsgs = messages.filter((m) => m.role === "tool");
   if (prompt.includes("[[loop]]")) return toolCalls({ name: "list_files", args: {} });
+  if (prompt.includes("[[largo]]")) return textReply(`Caminho enorme: ${"pasta-muito-comprida/".repeat(25)}arquivo-final.txt e uma palavra gigante ${"x".repeat(220)}`);
+  if (prompt.includes("[[eterno]]")) return { ...toolCalls({ name: "list_files", args: {} }), delayMs: 300 };
   if (prompt.includes("[[xss]]")) return textReply('<img src=x onerror="window.__xss=1"><b>oi</b> e **negrito**');
   if (prompt.includes("[[lento]]")) return textReply("resposta devagar", 700);
   if (last?.role === "tool") {
@@ -53,6 +55,14 @@ function brain(body: any): Reply {
   if (prompt.includes("[[env]]")) return toolCalls({ name: "read_file", args: { path: ".env" } }, { name: "scan_secrets", args: { path: ".env" } });
   if (prompt.includes("[[injecao]]")) return toolCalls({ name: "read_file", args: { path: "notas.md" } });
   return textReply("Olá! Pergunte sobre os arquivos.");
+}
+
+async function waitUntilTrue(cond: () => boolean, ms = 15_000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error("condição não atendida a tempo");
+    await new Promise((r) => setTimeout(r, 50));
+  }
 }
 
 const servers: Server[] = [];
@@ -299,6 +309,93 @@ describe("painel do Assistente (conversa com o agent.loop)", () => {
     await page.waitForFunction(() => document.querySelector("[data-testid=assistant-panel]")?.getAttribute("data-busy") === "false", undefined, { timeout: 30_000 });
     expect(await page.locator("[data-testid=assistant-input]").isDisabled()).toBe(false);
     expect(await lastAssistant(page).innerText()).toContain("resposta devagar");
+  });
+
+  it("cancelar: o botão aparece só enquanto processa, para o agente DE VERDADE no daemon e libera o painel", { timeout: 120_000 }, async () => {
+    const fake = await fakeProvider();
+    await start({ CALIXTO_NVIDIA_BASE_URL: fake.url });
+    const { page } = running;
+    await openProject(makeProject(), "loja");
+    await openPanel(page);
+    await page.selectOption("[data-testid=assistant-provider]", "nvidia");
+    expect(await page.locator("[data-testid=assistant-cancel]").isVisible()).toBe(false);
+    await page.fill("[data-testid=assistant-input]", "[[eterno]] nunca pare");
+    await page.click("[data-testid=assistant-send]");
+    await page.waitForSelector("[data-testid=assistant-cancel]", { state: "visible" });
+    await waitUntilTrue(() => fake.hits.length >= 2);
+    await page.click("[data-testid=assistant-cancel]");
+    await page.waitForFunction(() => document.querySelector("[data-testid=assistant-panel]")?.getAttribute("data-busy") === "false", undefined, { timeout: 15_000 });
+    expect(await lastAssistant(page).innerText()).toContain("Pergunta cancelada.");
+    expect(await page.locator("[data-testid=assistant-cancel]").isVisible()).toBe(false);
+    expect(await page.locator("[data-testid=assistant-input]").isDisabled()).toBe(false);
+    // o daemon parou mesmo: o modelo deixa de ser chamado (sem cancelar, seriam 8 chamadas)
+    const after = fake.hits.length;
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(fake.hits.length).toBe(after);
+    expect(after).toBeLessThan(8);
+    // e o painel segue utilizável
+    await ask(page, "oi de novo");
+    expect(await lastAssistant(page).innerText()).toContain("Olá!");
+  });
+
+  it("resoluções: do tamanho mínimo da janela ao Full HD o painel cabe, nada o cobre e nada estoura para o lado", { timeout: 180_000 }, async () => {
+    const fake = await fakeProvider();
+    await start({ CALIXTO_NVIDIA_BASE_URL: fake.url });
+    const { page, app } = running;
+    await openProject(makeProject(), "loja");
+    await page.selectOption("[data-testid=assistant-provider]", "nvidia").catch(() => undefined);
+    await openPanel(page);
+    await page.selectOption("[data-testid=assistant-provider]", "nvidia");
+    await ask(page, "[[agenda]] quando?");
+    await ask(page, "[[largo]] resposta comprida");
+    const sizes: [number, number][] = [[1920, 1080], [1280, 800], [1024, 600], [800, 520], [720, 480]];
+    const problems: string[] = [];
+    for (const [w, h] of sizes) {
+      await app.evaluate(({ BrowserWindow }, [cw, ch]) => {
+        const win = BrowserWindow.getAllWindows()[0]!;
+        win.setContentSize(cw!, ch!);
+      }, [w, h]);
+      await page.waitForFunction(([cw, ch]) => Math.abs(window.innerWidth - cw!) <= 2 && Math.abs(window.innerHeight - ch!) <= 2, [w, h], { timeout: 30_000 });
+      await page.evaluate(() => document.querySelector("details.assistant-tools")?.setAttribute("open", ""));
+      if (process.env["SHOT_DIR"]) await page.screenshot({ path: `${process.env["SHOT_DIR"]}/painel-${w}x${h}.png` });
+      const m = await page.evaluate(() => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const $ = (id: string) => document.querySelector(`[data-testid=${id}]`) as HTMLElement;
+        const panel = $("assistant-panel");
+        const pr = panel.getBoundingClientRect();
+        const out: string[] = [];
+        if (pr.left < 0 || pr.top < 0 || pr.right > vw + 0.5 || pr.bottom > vh + 0.5) out.push(`painel fora da janela (${Math.round(pr.left)},${Math.round(pr.top)})-(${Math.round(pr.right)},${Math.round(pr.bottom)}) em ${vw}x${vh}`);
+        for (const id of ["assistant-input", "assistant-send", "assistant-clear", "assistant-provider", "assistant-close"]) {
+          const r = $(id).getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) out.push(`${id} sem tamanho`);
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          if (cx < 0 || cy < 0 || cx > vw || cy > vh) out.push(`${id} fora da janela`);
+          else if (!panel.contains(document.elementFromPoint(cx, cy))) out.push(`${id} coberto por outro elemento`);
+        }
+        const list = $("assistant-messages");
+        if (list.scrollWidth > list.clientWidth + 1) out.push(`mensagens estouram para o lado (${list.scrollWidth} > ${list.clientWidth})`);
+        const top = $("open-assistant").getBoundingClientRect();
+        if (top.right > vw || top.left < 0 || top.width === 0) out.push("botão Assistente da barra superior fora da janela");
+        return out;
+      });
+      for (const p of m) problems.push(`${w}x${h}: ${p}`);
+    }
+    // com o painel fechado, o botão que o abre precisa estar acessível (não escondido atrás de outro elemento) em todos os tamanhos
+    await page.click("[data-testid=assistant-close]");
+    for (const [w, h] of sizes) {
+      await app.evaluate(({ BrowserWindow }, [cw, ch]) => BrowserWindow.getAllWindows()[0]!.setContentSize(cw!, ch!), [w, h]);
+      await page.waitForFunction(([cw]) => Math.abs(window.innerWidth - cw!) <= 2, [w, h], { timeout: 30_000 });
+      const hit = await page.evaluate(() => {
+        const b = document.querySelector("[data-testid=open-assistant]") as HTMLElement;
+        const r = b.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return b.contains(top);
+      });
+      if (!hit) problems.push(`${w}x${h}: botão Assistente coberto por outro elemento`);
+    }
+    expect(problems).toEqual([]);
   });
 
   it("texto do agente nunca vira HTML: uma resposta com <img onerror> aparece como texto", { timeout: 120_000 }, async () => {

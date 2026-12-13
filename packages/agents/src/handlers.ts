@@ -35,6 +35,8 @@ import { DEFAULT_PROVIDER_ORDER, buildRotation, createWorkspaceTools, runAgentLo
 export interface Services {
   readonly pty: PtyManager;
   readonly portals: PortalBridge;
+  /** Execuções de `agent.loop` em andamento (para cancelar). Opcional: usos sem servidor não precisam. */
+  readonly loops?: Map<string, AbortController>;
   /** Envia um evento a todos os clientes conectados (a tela). Opcional: testes e usos sem servidor não precisam. */
   readonly emit?: (event: { event: string; params: object }) => void;
 }
@@ -45,6 +47,12 @@ type Handlers = {
     params: ReturnType<(typeof methods)[M]["params"]["parse"]>,
     services: Services,
   ) => MethodResult<M> | Promise<MethodResult<M>>;
+};
+
+/** Prazo total de uma execução do agente; menor que o tempo limite do cliente (300 s) para o resultado chegar. */
+const loopDeadlineMs = (): number => {
+  const fromEnv = Number(process.env["CALIXTO_LOOP_DEADLINE_MS"]); // só o ambiente do daemon (testes); a interface não alcança
+  return fromEnv > 0 ? fromEnv : 280_000;
 };
 
 const MAX_SCROLLBACK_JSON_BYTES = 700 * 1024;
@@ -806,15 +814,29 @@ export const handlers: Handlers = {
   },
 
   // Agente com ferramentas somente leitura, confinadas ao projeto do workspace (ver loop/).
-  "agent.loop": async (ctx, p) => {
+  "agent.loop": async (ctx, p, s) => {
     const runner = new ApiRunner(ctx, enc);
     const model = buildRotation(p.providers ?? DEFAULT_PROVIDER_ORDER, (provider) => runner.resolveApiKey(provider));
-    const result = await runAgentLoop({
-      model,
-      tools: createWorkspaceTools(projectRoot(ctx, p.workspaceId)),
-      prompt: p.prompt,
-      ...(p.maxTurns === undefined ? {} : { maxTurns: p.maxTurns }),
-    });
+    const tools = createWorkspaceTools(projectRoot(ctx, p.workspaceId));
+    // Cancelável (agent.cancel / fim do daemon) e com prazo total: se a tela desistir, o loop não segue rodando sozinho.
+    const control = new AbortController();
+    const key = p.runId ? `${p.workspaceId}:${p.runId}` : null;
+    if (key && s.loops) {
+      if (s.loops.has(key)) throw new ValidationError("já existe uma execução com este runId");
+      s.loops.set(key, control);
+    }
+    let result;
+    try {
+      result = await runAgentLoop({
+        model,
+        tools,
+        prompt: p.prompt,
+        signal: AbortSignal.any([control.signal, AbortSignal.timeout(loopDeadlineMs())]),
+        ...(p.maxTurns === undefined ? {} : { maxTurns: p.maxTurns }),
+      });
+    } finally {
+      if (key) s.loops?.delete(key);
+    }
     appendEvent(ctx, {
       workspaceId: p.workspaceId,
       kind: "agent.loop",
@@ -822,6 +844,12 @@ export const handlers: Handlers = {
       payload: { status: result.status, turns: result.turns, models: result.models, tools: result.toolLog.map((t) => ({ tool: t.tool, ok: t.ok, refusedReason: t.refusedReason ?? null })) },
     });
     return { ...result, models: [...result.models], toolLog: result.toolLog.map((t) => ({ ...t })) };
+  },
+
+  "agent.cancel": async (_ctx, p, s) => {
+    const run = s.loops?.get(`${p.workspaceId}:${p.runId}`);
+    run?.abort();
+    return { cancelled: run !== undefined };
   },
 
   // File Explorer & Git Handlers (Parte J - Requirements 31 & 32)

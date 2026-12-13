@@ -4864,3 +4864,12 @@ body.farewell-on > *:not(:is(#farewell, #startup)) { pointer-events: none; }
 .assistant-form textarea:disabled { opacity: 0.55; }
 .assistant-actions { display: flex; justify-content: space-between; gap: 8px; }
 .assistant-hint { color: var(--text-muted); font-size: 11px; }
+
+/* Com o botão do Assistente a fileira de botões do topo ficou mais larga e, em janelas de até 1360 px (inclui o tamanho
+   padrão, 1280), a barra de ferramentas centralizada passou por cima de Arranjos e dos vizinhos e os escondia. Nessas
+   larguras o dock desce para a linha logo abaixo da barra superior e a barra contextual do nó desce junto, para
+   continuar colada embaixo dele. */
+@media (max-width: 1360px) {
+  #floating-dock { top: 60px; }
+  #node-context-bar { top: 108px; }
+}

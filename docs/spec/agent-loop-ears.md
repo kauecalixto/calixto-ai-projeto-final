@@ -61,4 +61,11 @@ Testes em `apps/desktop/test/assistant.test.ts` (app Electron real; modelo simul
 - **AL-056 (Estado)** Enquanto o agente processa, o painel deve travar o campo e o botão e mostrar "Pensando…". *Teste:* "estado de processamento".
 - **AL-057 (Ubíquo)** O histórico deve ser separado por workspace. *Teste:* "cada workspace tem o seu histórico". *Mutação:* assistant.7.
 - **AL-058 (Ubíquo)** Os limites do daemon (8 turnos por padrão) devem continuar valendo pela interface. *Teste:* "limite de turnos preservado".
+- **AL-060 (Evento)** Quando o usuário clicar em Cancelar, o painel deve chamar `agent.cancel` com o `runId` da pergunta; o daemon deve interromper a chamada ao modelo e as ferramentas, devolver `status: "cancelled"` e não fazer mais nenhuma chamada ao modelo. *Testes:* `agent-loop-cancel.test.ts`, "cancelar" em `assistant.test.ts`. *Mutações:* loop.20, 21, 25, assistant.8, assistant.9.
+- **AL-061 (Indesejado)** Se a execução for cancelada, o rodízio não deve passar para o próximo modelo nem pôr o modelo cancelado "de molho". *Mutação:* loop.22.
+- **AL-062 (Evento)** Quando o daemon for encerrado, toda execução do agente em andamento deve ser abortada. *Mutação:* loop.23.
+- **AL-063 (Ubíquo)** Toda execução deve ter prazo total (280 s por padrão, menor que o tempo limite do cliente), mesmo que ninguém cancele. *Mutação:* loop.24.
+- **AL-064 (Ubíquo)** Só o app pode iniciar ou cancelar o `agent.loop`; um terminal de agente deve receber `FORBIDDEN`. *Mutação:* loop.27.
+- **AL-065 (Indesejado)** `read_file` não deve ler `.git/`, `.ssh/`, `.aws/`, `.gnupg/`, `.kube/`, `.docker/`, `.pypirc`, `.htpasswd`, `.git-credentials`, `credentials(.json)`, `*.keystore|jks|kdbx|tfvars`, além de `.env`, chaves e `.npmrc`/`.netrc`. *Mutação:* loop.26.
+- **AL-066 (Ubíquo)** O painel deve caber na janela, sem ser coberto por outro elemento nem estourar para o lado, de 720x480 a 1920x1080, e o botão que o abre deve estar sempre acessível. *Teste:* "resoluções".
 - **AL-059 (Ubíquo)** O cliente do protocolo deve dar a `agent.loop` um tempo próprio (5 min), porque um modelo real leva mais que os 15 s das demais requisições. *Teste:* `agent-loop-daemon.test.ts`. *Mutação:* loop.19. Defeito achado ao rodar o painel com a NVIDIA real.

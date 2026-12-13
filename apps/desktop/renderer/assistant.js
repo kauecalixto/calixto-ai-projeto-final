@@ -52,6 +52,7 @@ export function createAssistant({ root, call, tr, getActiveId }) {
     form: q("assistant-form"),
     input: q("assistant-input"),
     send: q("assistant-send"),
+    cancel: q("assistant-cancel"),
     clear: q("assistant-clear"),
     notice: q("assistant-notice"),
     status: q("assistant-status"),
@@ -61,6 +62,7 @@ export function createAssistant({ root, call, tr, getActiveId }) {
   /** Histórico por workspace, só na memória desta sessão. */
   const history = new Map();
   let busy = false;
+  let running = null; // { id, runId, cancelling } da pergunta em andamento
   let ready = false; // há workspace válido com pasta
   let lastModel = "";
   let notice = null; // { key, params } do aviso atual, para escrever de novo ao trocar de idioma
@@ -85,7 +87,9 @@ export function createAssistant({ root, call, tr, getActiveId }) {
     ui.clear.disabled = busy || !ready;
     ui.form.toggleAttribute("aria-busy", busy);
     root.dataset.busy = busy ? "true" : "false";
-    ui.status.textContent = busy ? tr("Pensando…") : "";
+    ui.status.textContent = busy ? tr(running?.cancelling ? "Cancelando…" : "Pensando…") : "";
+    ui.cancel.hidden = !busy;
+    ui.cancel.disabled = !busy || Boolean(running?.cancelling);
   }
 
   function renderModel() {
@@ -194,15 +198,18 @@ export function createAssistant({ root, call, tr, getActiveId }) {
     const providers = PROVIDER_CHOICES[choice];
     pushMessage(id, { role: "user", text: prompt });
     busy = true;
+    running = { id, runId: `ui-${crypto.randomUUID()}`, cancelling: false };
+    const run = running;
     applyEnabled();
     try {
-      const result = await call("agent.loop", { workspaceId: id, prompt, ...(providers ? { providers: [...providers] } : {}) });
+      const result = await call("agent.loop", { workspaceId: id, prompt, runId: run.runId, ...(providers ? { providers: [...providers] } : {}) });
       const models = [...new Set(result.models ?? [])];
       const used = models.at(-1) ?? "";
       const switched = models.length > 1 ? { from: models[0], to: models.at(-1) } : used && lastModel && used !== lastModel ? { from: lastModel, to: used } : null;
       if (used) lastModel = used;
       let text = String(result.answer ?? "").trim();
-      if (result.status === "max_turns") text = tr("O assistente não terminou dentro do limite de turnos. Tente uma pergunta mais específica.");
+      if (result.status === "cancelled") text = tr("Pergunta cancelada.");
+      else if (result.status === "max_turns") text = tr("O assistente não terminou dentro do limite de turnos. Tente uma pergunta mais específica.");
       else if (result.status === "model_error") text = tr("Falha do modelo: {error}", { error: clip(result.error ?? "", 300) });
       else if (!text) text = tr("O assistente não devolveu texto.");
       pushMessage(id, { role: "assistant", text, tools: result.toolLog ?? [], models, switched, status: result.status });
@@ -210,6 +217,7 @@ export function createAssistant({ root, call, tr, getActiveId }) {
       pushMessage(id, { role: "notice", text: errorText(error), error: true });
     } finally {
       busy = false;
+      running = null;
       if (id === getActiveId()) render();
       else applyEnabled();
     }
@@ -229,6 +237,19 @@ export function createAssistant({ root, call, tr, getActiveId }) {
       ui.form.requestSubmit();
     }
   });
+  /** Pede ao daemon para parar a pergunta em andamento (o modelo e as ferramentas param de verdade, não só a tela). */
+  async function cancel() {
+    if (!busy || !running || running.cancelling) return false;
+    running.cancelling = true;
+    applyEnabled();
+    try {
+      await call("agent.cancel", { workspaceId: running.id, runId: running.runId });
+    } catch {
+      // se o daemon caiu, a própria pergunta em andamento vai terminar com o erro de conexão
+    }
+    return true;
+  }
+  ui.cancel.addEventListener("click", () => void cancel());
   ui.clear.addEventListener("click", () => {
     const id = getActiveId();
     if (!id || busy) return;
@@ -239,6 +260,7 @@ export function createAssistant({ root, call, tr, getActiveId }) {
   return {
     refresh,
     ask,
+    cancel,
     /** Reescreve os textos montados em JavaScript (troca de idioma). */
     relabel() {
       setNotice(notice);

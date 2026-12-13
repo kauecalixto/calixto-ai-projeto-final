@@ -843,10 +843,12 @@ export const methods = {
         prompt: z.string().min(1).max(4000),
         maxTurns: z.number().int().min(1).max(20).optional(),
         providers: z.array(z.string().min(1).max(40)).min(1).max(5).optional(),
+        /** Identifica esta execução para poder cancelá-la com `agent.cancel`. */
+        runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
       })
       .strict(),
     z.object({
-      status: z.enum(["done", "max_turns", "model_error"]),
+      status: z.enum(["done", "max_turns", "model_error", "cancelled"]),
       answer: z.string(),
       turns: z.number().int(),
       models: z.array(z.string()),
@@ -865,6 +867,8 @@ export const methods = {
       ),
     }),
   ),
+  /** Interrompe um `agent.loop` em andamento (o modelo e as ferramentas param; nada fica rodando). */
+  "agent.cancel": method(ws.extend({ runId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict(), z.object({ cancelled: z.boolean() })),
   // File Explorer & Git (Parte J - Requirements 31 & 32)
   "file.list": method(
     ws.extend({ path: z.string().optional() }).strict(),

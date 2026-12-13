@@ -16,3 +16,10 @@ A interface ganhou o botão "Assistente" (topbar) e um painel de conversa. Nenhu
 
 ## O que NÃO foi verificado
 Gemini e Groq reais; macOS e Linux; a suíte completa do desktop (só os arquivos citados no diário); a tela em outras resoluções além da janela padrão do teste.
+
+## Atualização (fechamento)
+- **Contrato mudou:** `agent.loop` ganhou `runId` opcional e o status `cancelled`; método novo `agent.cancel {workspaceId, runId} -> {cancelled}`. Os dois são só do app (terminal de agente recebe `FORBIDDEN`).
+- `read_file` recusa mais arquivos de credenciais (`.git/`, `.ssh/`, `.aws/` e outros; ver AL-065).
+- CSS: em janelas de até 1360 px o dock e a barra contextual do nó descem (o botão novo do topo fez o dock cobrir o Arranjos no tamanho padrão).
+- **Ainda não verificado:** Gemini e Groq reais (sem chaves); `packaged.test.ts` (precisa empacotar); `stage-filter.test.ts` falha por causa do `installer.js` que já vinha da `main`.
+

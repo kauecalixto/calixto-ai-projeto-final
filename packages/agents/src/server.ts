@@ -41,7 +41,8 @@ export function randomPipeName(): string {
 }
 
 /** Métodos que só o app (token mestre) pode chamar; um agente (token de terminal) nunca. */
-const APP_ONLY_METHODS: ReadonlySet<string> = new Set(["portal.bridgeReply"]);
+// agent.loop gasta a cota das chaves do usuário: só o app (a tela do Assistente) pode iniciá-lo ou cancelá-lo, não um terminal de agente.
+const APP_ONLY_METHODS: ReadonlySet<string> = new Set(["portal.bridgeReply", "agent.loop", "agent.cancel"]);
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 const tokenMatches = (given: string, expected: string) => timingSafeEqual(digest(given), digest(expected));
@@ -53,6 +54,8 @@ export class AgentsDaemon {
   readonly #authenticatedSockets = new Set<net.Socket>();
   readonly #pty: PtyManager;
   readonly #portals: PortalBridge;
+  /** Execuções de `agent.loop` em andamento, por "workspace:runId". */
+  readonly #loops = new Map<string, AbortController>();
   readonly #maxClientBacklog: number;
   #pipeName: string | null = null;
 
@@ -117,6 +120,8 @@ export class AgentsDaemon {
   }
 
   async close(): Promise<void> {
+    for (const run of this.#loops.values()) run.abort(); // nenhuma execucao do agente sobrevive ao daemon
+    this.#loops.clear();
     await this.#pty.killAll();
     for (const socket of this.#sockets) socket.destroy();
     this.#authenticatedSockets.clear();
@@ -203,6 +208,7 @@ export class AgentsDaemon {
         const result = await handler(this.#options.ctx, validated, {
           pty: this.#pty,
           portals: this.#portals,
+          loops: this.#loops,
           emit: (e) => this.#broadcast({ v: PROTOCOL_VERSION, ...e }),
         });
         reply({ v: PROTOCOL_VERSION, id, ok: true, result });

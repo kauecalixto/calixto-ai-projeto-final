@@ -46,6 +46,7 @@ export class RotatingModelClient implements ModelClient {
   async chat(request: ModelRequest): Promise<ModelReply> {
     const causes: string[] = [];
     for (const entry of this.#entries) {
+      if (request.signal?.aborted) throw new Error("cancelado");
       const until = this.#cooldownUntil.get(entry.client) ?? 0;
       if (until > this.#now()) {
         causes.push(`${entry.client.id}: de molho`);
@@ -56,6 +57,7 @@ export class RotatingModelClient implements ModelClient {
         this.#lastUsed = entry.client.id;
         return reply;
       } catch (err) {
+        if (request.signal?.aborted) throw err; // cancelar nao e falha do modelo: nao gasta o proximo
         if (!isRotatable(err)) throw err;
         this.#cooldownUntil.set(entry.client, this.#now() + (entry.cooldownMs ?? 60_000));
         causes.push(`${entry.client.id}: ${(err as Error).message.slice(0, 120)}`);

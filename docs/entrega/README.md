@@ -46,4 +46,4 @@ As duas mudanças desta etapa estão em branches separadas, uma empilhada na out
 Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
 
 ## Limites (honestidade)
-Nenhum modelo real foi chamado nos testes automatizados (não havia chaves); o `eval:real` está pronto para rodar com chaves. A interface ainda não tem botão para o `agent.loop`: ele é chamado pelo protocolo do daemon.
+Os testes automatizados usam modelos simulados (servidor HTTP local). Modelo real: só a NVIDIA foi validada, com o `eval:real` (12/12) e uma conversa real pelo painel do Assistente; **Gemini e Groq nunca foram chamados de verdade** (sem chaves). O painel do Assistente (botão "Assistente" na barra superior) chama o `agent.loop` pelo protocolo e permite cancelar a pergunta em andamento (`agent.cancel`).

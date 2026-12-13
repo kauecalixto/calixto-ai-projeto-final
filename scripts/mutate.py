@@ -152,6 +152,26 @@ M = [
     ("loop.19 cliente: agent.loop volta a ter so o tempo curto de 15 s das demais requisicoes", "agents",
      [("packages/protocol/src/client.ts", "Math.max(this.#timeoutMs, LONG_RUNNING_MS[method] ?? 0)", "this.#timeoutMs")], "test/agent-loop-daemon.test.ts", "kill"),
 
+    ("loop.20 agent.cancel nao aborta a execucao", "agents",
+     [("packages/agents/src/handlers.ts", '    run?.abort();\n', '    void run;\n')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("loop.21 o loop nao confere o cancelamento entre as ferramentas", "agents",
+     [("packages/agents/src/loop/agent-loop.ts", '      if (options.signal?.aborted) return cancelled(turn);\n      const call =', '      const call =')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("loop.22 o modelo cancelado fica de molho como se tivesse falhado", "agents",
+     [("packages/agents/src/loop/router.ts", '        if (request.signal?.aborted) throw err; // cancelar nao e falha do modelo: nao gasta o proximo\n', '')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("loop.23 encerrar o daemon nao aborta as execucoes", "agents",
+     [("packages/agents/src/server.ts", '    for (const run of this.#loops.values()) run.abort(); // nenhuma execucao do agente sobrevive ao daemon\n', '')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("loop.24 sem prazo total a execucao pode rodar para sempre", "agents",
+     [("packages/agents/src/handlers.ts", 'AbortSignal.any([control.signal, AbortSignal.timeout(loopDeadlineMs())])', 'control.signal')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("loop.25 o loop ignora o cancelamento antes de chamar o modelo", "agents",
+     [("packages/agents/src/loop/agent-loop.ts", '    if (options.signal?.aborted) return cancelled(turn - 1);\n', '')], "test/agent-loop-cancel.test.ts", "kill"),
+    ("desktop.assistant.8 o botao cancelar so para a tela e nao avisa o daemon", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'await call("agent.cancel", { workspaceId: running.id, runId: running.runId });', 'await Promise.resolve();')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.9 a tela nao manda o runId (nao ha como cancelar)", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'prompt, runId: run.runId, ...(providers', 'prompt, ...(providers')], "test/assistant.test.ts", "kill"),
+    ("loop.26 a leitura volta a liberar pastas de credenciais (.git/.aws/.ssh)", "agents",
+     [("packages/agents/src/loop/tools.ts", 'const SENSITIVE_DIR = new Set([".git", ".ssh", ".aws", ".gnupg", ".kube", ".docker"]);', 'const SENSITIVE_DIR = new Set<string>([]);')], "test/agent-loop.test.ts", "kill"),
+    ("loop.27 um terminal de agente pode iniciar o agent.loop (gastar a cota das chaves)", "agents",
+     [("packages/agents/src/server.ts", '"portal.bridgeReply", "agent.loop", "agent.cancel"', '"portal.bridgeReply"')], "test/agent-loop-cancel.test.ts", "kill"),
 ]
 
 

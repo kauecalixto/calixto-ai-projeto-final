@@ -17,7 +17,6 @@ import {
   schemaVersion,
   updateAgent,
   ValidationError,
-  type Context,
 } from "../src/index.ts";
 import { makeStore, type TestStore } from "./helpers.ts";
 

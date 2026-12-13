@@ -3,7 +3,7 @@
 // `Install-Calixto.ps1` num .exe autoextraível e, ao abrir, roda o instalador. O IExpress não guarda subpastas, por isso
 // o app vai dentro de um zip e o script o extrai com o tar.exe do Windows.
 // Uso: node scripts/make-setup-exe.mjs   (reaproveita dist/Calixto-win32-x64; o empacotamento também chama makeSetupExe())
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

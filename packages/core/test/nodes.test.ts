@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createContext, NotFoundError, ValidationError } from "../src/context.ts";
+import { NotFoundError, ValidationError } from "../src/context.ts";
 import { createWorkspace } from "../src/workspaces.ts";
 import { addNode, connect, deleteNode, disconnect, getConnection, getNode, listConnections, listNodes, moveNodes, updateNode } from "../src/nodes.ts";
 import { makeStore } from "./helpers.ts";

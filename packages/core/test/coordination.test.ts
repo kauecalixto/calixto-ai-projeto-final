@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createWorkspace, addNode, createAgent,
-  createDelegationWorkflow, listTasks, getTask, updateTask,
-  acquireFileLock, releaseFileLock, listFileLocks,
-  createAccount, listAccounts, getAccount, setActiveAccount,
+  createDelegationWorkflow, getTask, updateTask,
+  acquireFileLock, releaseFileLock, 
+  createAccount, listAccounts, getAccount, 
   readNote, writeNote, getNoteHistory,
-  redactString, redactObject, maskSecretId, ForbiddenError
+  redactString, redactObject, ForbiddenError
 } from "../src/index.ts";
 import { makeStore, type TestStore } from "./helpers.ts";
 

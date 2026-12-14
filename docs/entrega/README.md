@@ -37,7 +37,10 @@ As duas mudanças desta etapa estão em branches separadas, uma empilhada na out
 2. (0:25) Demonstração: dois agentes em terminais no canvas; ligar um fio dá permissão de um falar com o outro.
 3. (1:10) Assistente do workspace (`agent.loop`): pergunta sobre os arquivos; mostrar o log de cada ferramenta chamada.
 4. (1:50) Segurança: um README malicioso tenta mandar vazar o `.env`; o agente só resume e o log mostra as ações recusadas.
-5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos), testes com mutação, instaladores para Windows, Linux e macOS.
+4b. (2:10) Cancelar: perguntar algo longo e apertar Cancelar; o log mostra que o modelo parou de ser chamado (não é só a tela).
+5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos: provado com modelos simulados e com a NVIDIA real), testes com mutação, instaladores para Windows, Linux e macOS.
+
+**Fala do fechamento (sem exagero):** "O rodízio entre Gemini, Groq e NVIDIA está coberto por testes com servidor local; com modelo real eu mostro a NVIDIA rodando ao vivo."
 
 ## Roteiro da apresentação (8 min)
 1. Dor e público (1 min). 2. Arquitetura: app, daemon, núcleo (1,5 min). 3. O loop do agente em código: `for`, ferramentas, limite, log (2 min). 4. Evals e prompt injection com mutação: mostrar um teste falhando quando a defesa é removida (2 min). 5. CI e histórico do Git (1 min). 6. Limites honestos e próximos passos (0,5 min).

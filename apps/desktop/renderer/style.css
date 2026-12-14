@@ -4873,3 +4873,10 @@ body.farewell-on > *:not(:is(#farewell, #startup)) { pointer-events: none; }
   #floating-dock { top: 60px; }
   #node-context-bar { top: 108px; }
 }
+
+/* Chaves do Assistente (aba Idiomas) */
+.apikey-controls { display: flex; align-items: center; gap: 8px; flex: 0 0 clamp(300px, 55%, 520px); flex-wrap: wrap; }
+.apikey-controls .lang-input { flex: 1 1 180px; min-width: 0; }
+.apikey-status[data-state="saved"] { color: #86efac; }
+.apikey-status[data-state="error"], .apikey-status[data-state="invalid"], .apikey-status[data-state="empty"] { color: #fca5a5; }
+.lang-btn:disabled { opacity: 0.45; cursor: default; }

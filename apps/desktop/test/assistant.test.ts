@@ -19,7 +19,7 @@ const EXTERNAL_SECRET = "CONTEUDO-EXTERNO-SECRETO";
 
 interface Fake {
   url: string;
-  hits: { body: any }[];
+  hits: { body: any; auth: string }[];
   close(): Promise<void>;
 }
 type Reply = { status: number; json: unknown; delayMs?: number };
@@ -73,7 +73,7 @@ async function fakeProvider(respond: (body: any, n: number) => Reply = brain): P
     req.on("data", (c) => (data += c));
     req.on("end", async () => {
       const body = JSON.parse(data || "{}");
-      hits.push({ body });
+      hits.push({ body, auth: String(req.headers.authorization ?? "") });
       const out = respond(body, hits.length - 1);
       if (out.delayMs) await new Promise((r) => setTimeout(r, out.delayMs));
       res.writeHead(out.status, { "Content-Type": "application/json" });
@@ -513,6 +513,83 @@ describe("painel do Assistente (conversa com o agent.loop)", () => {
     expect(result.text).toContain("Não foi possível falar com o serviço do Calixto (CONNECTION_CLOSED)");
     expect(result.text).not.toContain("trace.js");
     expect(result.disabled).toBe(false);
+  });
+
+  it("chaves pela aba Idiomas: cola, o Assistente usa, a chave some da tela e remover desliga o provedor", { timeout: 180_000 }, async () => {
+    const fake = await fakeProvider();
+    running = await launch(makeUserData(), { NVIDIA_API_KEY: "", GROQ_API_KEY: "", GOOGLE_API_KEY: "", CALIXTO_NVIDIA_BASE_URL: fake.url });
+    const { page } = running;
+    await openProject(makeProject(), "loja");
+    const KEY = "nvapi-TESTE-segredo-1234567890abcd";
+    await page.click("[data-testid=open-settings]");
+    await page.click('.settings-tab[data-settings-tab="language"]');
+    await page.waitForSelector("[data-testid=assistant-keys]", { state: "visible" });
+    await page.waitForFunction(() => document.querySelector("[data-testid=apikey-status-nvidia]")?.textContent?.includes("Sem chave"));
+    // validação: vazio e com espaço não chegam ao daemon
+    await page.click("[data-testid=apikey-save-nvidia]");
+    expect(await page.locator("[data-testid=apikey-status-nvidia]").innerText()).toContain("Cole a chave antes de salvar");
+    await page.fill("[data-testid=apikey-nvidia]", "duas palavras");
+    await page.click("[data-testid=apikey-save-nvidia]");
+    expect(await page.locator("[data-testid=apikey-status-nvidia]").innerText()).toContain("parece inválida");
+    // o campo é de senha e a chave salva só deixa a dica dos 4 últimos caracteres
+    expect(await page.locator("[data-testid=apikey-nvidia]").getAttribute("type")).toBe("password");
+    await page.fill("[data-testid=apikey-nvidia]", KEY);
+    await page.click("[data-testid=apikey-save-nvidia]");
+    await page.waitForFunction(() => document.querySelector("[data-testid=apikey-status-nvidia]")?.textContent?.includes("••••abcd"));
+    expect(await page.locator("[data-testid=apikey-nvidia]").inputValue()).toBe("");
+    expect(await page.evaluate(() => document.documentElement.outerHTML.includes("segredo-1234567890"))).toBe(false);
+    expect(await page.locator("[data-testid=apikey-remove-nvidia]").isDisabled()).toBe(false);
+    // o contrato do daemon nunca devolve a chave
+    const accounts = await invoke(page, "account.list", { provider: "nvidia" });
+    expect(JSON.stringify(accounts)).not.toContain("segredo-1234567890");
+    await page.click("#settings-close");
+
+    // o Assistente passa a funcionar SEM nenhuma variável de ambiente, usando a chave da aba
+    await openPanel(page);
+    await page.selectOption("[data-testid=assistant-provider]", "nvidia");
+    await ask(page, "oi");
+    expect(await lastAssistant(page).innerText()).toContain("Olá!");
+    expect(fake.hits.at(-1)?.auth).toBe(`Bearer ${KEY}`);
+
+    // salvar de novo substitui (uma conta só) e remover desliga o provedor
+    await page.click("[data-testid=open-settings]");
+    await page.click('.settings-tab[data-settings-tab="language"]');
+    await page.fill("[data-testid=apikey-nvidia]", "nvapi-OUTRA-chave-zzzz9999");
+    await page.click("[data-testid=apikey-save-nvidia]");
+    await page.waitForFunction(() => document.querySelector("[data-testid=apikey-status-nvidia]")?.textContent?.includes("••••9999"));
+    const after = (await invoke(page, "account.list", { provider: "nvidia" })) as unknown as { result: { name: string }[] };
+    expect(after.result.filter((a) => a.name === "Assistente")).toHaveLength(1);
+    await page.click("[data-testid=apikey-remove-nvidia]");
+    await page.waitForFunction(() => document.querySelector("[data-testid=apikey-status-nvidia]")?.textContent?.includes("removida"));
+    await page.click("#settings-close");
+    await ask(page, "e agora?");
+    expect(await lastAssistant(page).innerText()).toContain("Nenhuma chave de API configurada");
+  });
+
+  it("provedor de tradução: NVIDIA, Groq e Google aparecem na aba Idiomas com endereço fixo e modelo padrão", { timeout: 120_000 }, async () => {
+    running = await launch(makeUserData(), { NVIDIA_API_KEY: "", GROQ_API_KEY: "", GOOGLE_API_KEY: "" });
+    const { page } = running;
+    await page.click("[data-testid=open-settings]");
+    await page.click('.settings-tab[data-settings-tab="language"]');
+    const options = await page.locator("[data-testid=lang-provider] option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    expect(options).toEqual(expect.arrayContaining(["none", "lmstudio", "openai-compatible", "nvidia", "groq", "google"]));
+    const expected: Record<string, [string, string]> = {
+      nvidia: ["https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3.5-lightning-30b-a3b"],
+      groq: ["https://api.groq.com/openai/v1", "llama-3.1-8b-instant"],
+      google: ["https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.0-flash"],
+    };
+    for (const [kind, [url, model]] of Object.entries(expected)) {
+      await page.selectOption("[data-testid=lang-provider]", kind);
+      await page.waitForFunction((u) => (document.querySelector("[data-testid=lang-url]") as HTMLInputElement).value === u, url);
+      expect(await page.locator("[data-testid=lang-model]").inputValue()).toBe(model);
+      expect(await page.locator("[data-testid=lang-url]").isDisabled()).toBe(true); // endereço fixo: não dá para apontar o texto para outro lugar
+      expect(await page.locator("[data-testid=lang-model]").isDisabled()).toBe(false);
+    }
+    // o provedor sobrevive a reabrir a tela (vem do daemon, não do campo)
+    const saved = (await invoke(page, "language.settings.get", {})) as unknown as { result: { settings: { provider: { kind: string; baseUrl: string } } } };
+    expect(saved.result.settings.provider).toMatchObject({ kind: "google", baseUrl: expected.google![0] });
+    // a chave NÃO é pedida aqui: vem do cofre, na seção "Chaves do Assistente"
+    expect(await page.locator("[data-testid=assistant-keys]").isVisible()).toBe(true);
   });
 
   it("modelo com chave inexistente: mensagem clara em vez de um erro técnico", { timeout: 120_000 }, async () => {

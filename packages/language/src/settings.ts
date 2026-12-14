@@ -4,7 +4,20 @@ import { isLoopbackUrl } from "./providers/openai-compatible.ts";
 /** Três idiomas independentes: interface, usuário e (por agente) o idioma em que o agente trabalha. */
 export type AgentLang = Lang | "original";
 
-export type ProviderChoice = "none" | "lmstudio" | "openai-compatible";
+export type ProviderChoice = "none" | "lmstudio" | "openai-compatible" | "nvidia" | "groq" | "google";
+
+/**
+ * Provedores de nuvem prontos (NVIDIA, Groq e Google/Gemini, todos com API compatível com OpenAI). O endereço é FIXO por
+ * provedor (nunca vem da tela, para o texto do usuário não ser enviado a um endereço escolhido por engano ou por um arquivo
+ * adulterado) e a chave sai do cofre de contas do daemon. O modelo padrão pode ser trocado pelo usuário.
+ */
+export const CLOUD_PROVIDER_PRESETS: Readonly<Record<"nvidia" | "groq" | "google", { readonly baseUrl: string; readonly model: string }>> = {
+  nvidia: { baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-lightning-30b-a3b" },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.1-8b-instant" },
+  google: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" },
+};
+export const isCloudProvider = (kind: unknown): kind is keyof typeof CLOUD_PROVIDER_PRESETS =>
+  kind === "nvidia" || kind === "groq" || kind === "google";
 
 export interface LanguageSettings {
   readonly version: 1;
@@ -95,7 +108,7 @@ export function sanitizeLanguageSettings(raw: unknown, base: LanguageSettings = 
     if (s && !glossary.includes(s) && glossary.length < MAX_GLOSSARY) glossary.push(s);
   }
 
-  let kind: ProviderChoice = ["none", "lmstudio", "openai-compatible"].includes(rp.kind as string) ? (rp.kind as ProviderChoice) : base.provider.kind;
+  let kind: ProviderChoice = ["none", "lmstudio", "openai-compatible", "nvidia", "groq", "google"].includes(rp.kind as string) ? (rp.kind as ProviderChoice) : base.provider.kind;
   let baseUrl = rp.baseUrl === undefined ? base.provider.baseUrl : cleanStr(rp.baseUrl, 200);
   if (baseUrl && !/^https?:\/\//i.test(baseUrl)) baseUrl = "";
   // LM Studio é sempre local: um endereço que não é da própria máquina desliga o provedor em vez de enviar texto para a rede
@@ -105,7 +118,13 @@ export function sanitizeLanguageSettings(raw: unknown, base: LanguageSettings = 
   }
   // Provedor escolhido mas ainda sem endereço/modelo é guardado assim mesmo (o usuário preenche em seguida);
   // quem decide se está pronto para uso é o serviço, que só o ativa quando estiver completo.
-  const model = rp.model === undefined ? base.provider.model : cleanStr(rp.model, 100);
+  let model = rp.model === undefined ? base.provider.model : cleanStr(rp.model, 100);
+  if (isCloudProvider(kind)) {
+    const preset = CLOUD_PROVIDER_PRESETS[kind];
+    baseUrl = preset.baseUrl; // fixo: ignora qualquer endereço que tenha vindo da tela ou de um arquivo editado
+    // trocar de provedor não pode herdar o modelo do anterior (ex.: um modelo da NVIDIA enviado ao Groq)
+    if (!model || (base.provider.kind !== kind && rp.model === undefined)) model = preset.model;
+  }
 
   const tb = r.tokenBudget && typeof r.tokenBudget === "object" ? (r.tokenBudget as Record<string, unknown>) : {};
   return {

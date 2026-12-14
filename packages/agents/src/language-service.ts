@@ -1,8 +1,18 @@
 import { getLanguageSettingsJson, setLanguageSettingsJson, type Context } from "@calixto/core";
 import {
-  DEFAULT_GLOSSARY_TERMS, LanguageEngine, OpenAiCompatibleProvider, agentLangFor, isLoopbackUrl, lmStudioProvider,
+  DEFAULT_GLOSSARY_TERMS, LanguageEngine, OpenAiCompatibleProvider, agentLangFor, isCloudProvider, isLoopbackUrl, lmStudioProvider,
   sanitizeLanguageSettings, type Lang, type LanguageSettings, type PipelineResult,
 } from "@calixto/language";
+
+/**
+ * Quem sabe achar a chave de um provedor de nuvem (NVIDIA, Groq, Google). O daemon liga isso ao cofre de contas
+ * (o mesmo que o Assistente usa); sem isso o serviço cai na variável de ambiente do provedor.
+ */
+export type KeyResolver = (ctx: Context, provider: string) => string | null;
+let keyResolver: KeyResolver = (_ctx, provider) => process.env[`${provider.toUpperCase()}_API_KEY`] ?? null;
+export function setLanguageKeyResolver(fn: KeyResolver): void {
+  keyResolver = fn;
+}
 
 export interface AgentRef {
   readonly name: string;
@@ -12,7 +22,8 @@ export interface AgentRef {
 /**
  * Liga o Calixto Language Engine ao daemon: lê as configurações do banco a cada uso (mudou na tela, vale na hora),
  * registra os provedores certos e aplica glossário e orçamento. Um serviço por banco (Context).
- * A chave de um serviço externo vem só da variável de ambiente CALIXTO_LANGUAGE_API_KEY: nunca é gravada no banco.
+ * A chave de um serviço externo nunca é gravada nas configurações: vem da variável CALIXTO_LANGUAGE_API_KEY (API genérica) ou,
+ * para NVIDIA, Groq e Google, do cofre de contas criptografado.
  */
 export class LanguageService {
   readonly engine = new LanguageEngine();
@@ -44,7 +55,8 @@ export class LanguageService {
   }
 
   #configure(s: LanguageSettings): void {
-    const key = JSON.stringify([s.provider, s.glossary]);
+    const cloudKey = isCloudProvider(s.provider.kind) ? keyResolver(this.#ctx, s.provider.kind) : null;
+    const key = JSON.stringify([s.provider, s.glossary, cloudKey]); // trocar a chave no cofre reconfigura o provedor
     if (key === this.#configKey) return;
     this.#configKey = key;
     const reg = this.engine.registry;
@@ -54,6 +66,14 @@ export class LanguageService {
       // incompleto (sem modelo ou sem endereço): fica desativado até o usuário terminar de preencher
       if ((s.provider.kind === "lmstudio" || s.provider.kind === "openai-compatible") && (!s.provider.model || !s.provider.baseUrl)) {
         // nada a registrar
+      } else if (isCloudProvider(s.provider.kind)) {
+        // sem chave no cofre o provedor fica desligado (a tabela de frases segue); nunca manda texto sem credencial
+        if (cloudKey) {
+          // O ambiente do daemon (nunca a tela) pode apontar para outro servidor, por exemplo um local em testes.
+          const override = process.env[`CALIXTO_${s.provider.kind.toUpperCase()}_BASE_URL`];
+          const baseUrl = override && /^https?:\/\//.test(override) ? override : s.provider.baseUrl;
+          reg.register(new OpenAiCompatibleProvider({ id: "api", kind: "external", baseUrl, model: s.provider.model, apiKey: cloudKey }));
+        }
       } else if (s.provider.kind === "lmstudio") {
         reg.register(lmStudioProvider({ model: s.provider.model, baseUrl: s.provider.baseUrl }));
       } else if (s.provider.kind === "openai-compatible") {
@@ -77,7 +97,7 @@ export class LanguageService {
   }
 
   #order(s: LanguageSettings): readonly string[] | undefined {
-    return s.provider.kind === "lmstudio" ? ["lmstudio"] : s.provider.kind === "openai-compatible" ? ["api"] : undefined;
+    return s.provider.kind === "lmstudio" ? ["lmstudio"] : s.provider.kind === "openai-compatible" || isCloudProvider(s.provider.kind) ? ["api"] : undefined;
   }
 
   /** null = o recurso está desligado: o chamador segue com o texto original, como sempre foi. */

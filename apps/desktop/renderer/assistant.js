@@ -250,6 +250,8 @@ export function createAssistant({ root, call, tr, getActiveId }) {
     return true;
   }
   ui.cancel.addEventListener("click", () => void cancel());
+  // Recarregar/fechar a tela no meio de uma pergunta: o loop no daemon não deve continuar gastando cota até o prazo total.
+  window.addEventListener("pagehide", () => void cancel());
   ui.clear.addEventListener("click", () => {
     const id = getActiveId();
     if (!id || busy) return;

@@ -338,6 +338,25 @@ describe("painel do Assistente (conversa com o agent.loop)", () => {
     expect(await lastAssistant(page).innerText()).toContain("Olá!");
   });
 
+  it("recarregar a tela no meio da pergunta cancela o loop no daemon (não fica gastando cota até o prazo)", { timeout: 120_000 }, async () => {
+    const fake = await fakeProvider();
+    await start({ CALIXTO_NVIDIA_BASE_URL: fake.url });
+    const { page } = running;
+    await openProject(makeProject(), "loja");
+    await openPanel(page);
+    await page.selectOption("[data-testid=assistant-provider]", "nvidia");
+    await page.fill("[data-testid=assistant-input]", "[[eterno]] nunca pare");
+    await page.click("[data-testid=assistant-send]");
+    await waitUntilTrue(() => fake.hits.length >= 2);
+    await page.reload();
+    await page.waitForLoadState("load");
+    await new Promise((r) => setTimeout(r, 1000));
+    const after = fake.hits.length;
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(fake.hits.length).toBe(after);
+    expect(after).toBeLessThan(8);
+  });
+
   it("resoluções: do tamanho mínimo da janela ao Full HD o painel cabe, nada o cobre e nada estoura para o lado", { timeout: 180_000 }, async () => {
     const fake = await fakeProvider();
     await start({ CALIXTO_NVIDIA_BASE_URL: fake.url });

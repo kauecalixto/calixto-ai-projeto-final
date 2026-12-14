@@ -168,6 +168,8 @@ M = [
      [("apps/desktop/renderer/assistant.js", 'await call("agent.cancel", { workspaceId: running.id, runId: running.runId });', 'await Promise.resolve();')], "test/assistant.test.ts", "kill"),
     ("desktop.assistant.9 a tela nao manda o runId (nao ha como cancelar)", "desktop",
      [("apps/desktop/renderer/assistant.js", 'prompt, runId: run.runId, ...(providers', 'prompt, ...(providers')], "test/assistant.test.ts", "kill"),
+    ("desktop.assistant.10 recarregar a tela nao cancela a pergunta no daemon", "desktop",
+     [("apps/desktop/renderer/assistant.js", 'window.addEventListener("pagehide", () => void cancel());', '')], "test/assistant.test.ts", "kill"),
     ("loop.26 a leitura volta a liberar pastas de credenciais (.git/.aws/.ssh)", "agents",
      [("packages/agents/src/loop/tools.ts", 'const SENSITIVE_DIR = new Set([".git", ".ssh", ".aws", ".gnupg", ".kube", ".docker"]);', 'const SENSITIVE_DIR = new Set<string>([]);')], "test/agent-loop.test.ts", "kill"),
     ("loop.27 um terminal de agente pode iniciar o agent.loop (gastar a cota das chaves)", "agents",

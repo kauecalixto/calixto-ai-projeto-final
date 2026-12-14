@@ -49,7 +49,7 @@ Três PRs empilhados no repositório `kauecalixto/calixto-ai-projeto-final` (cad
 1. Dor e público (1 min). 2. Arquitetura: app, daemon, núcleo (1,5 min). 3. O loop do agente em código: `for`, ferramentas, limite, log (2 min). 4. Evals e prompt injection com mutação: mostrar um teste falhando quando a defesa é removida (2 min). 5. CI e histórico do Git (1 min). 6. Limites honestos e próximos passos (0,5 min).
 
 ## Formulário de entrega
-Executável para baixar (Windows): https://github.com/kauecalixto/CalixtoAI/raw/main/Calixto-AI-Setup.exe (build de 29/10/2026, sem o Assistente; o build atual sai de `pnpm package:win`).
+Executável para baixar (Windows, com o Assistente): https://github.com/kauecalixto/CalixtoAI/releases/download/v0.1.0-assistente/Calixto-AI-Setup-0.1.0.exe
 
 Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
 

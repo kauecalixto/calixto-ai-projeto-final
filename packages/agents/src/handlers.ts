@@ -21,7 +21,7 @@ import {
 import type { MethodName, MethodParams, MethodResult } from "@calixto/protocol";
 import { methods, DEFAULT_PRESETS, getRoleDefinition } from "@calixto/protocol";
 import { noticeText, type Lang } from "@calixto/language";
-import { languageFor } from "./language-service.ts";
+import { languageFor, setLanguageKeyResolver } from "./language-service.ts";
 import { cleanTuiReply } from "./reply-clean.ts";
 import { PtyManager } from "./pty/manager.ts";
 import { newLines } from "./pty/screen.ts";
@@ -84,6 +84,8 @@ export function truncateScrollback(text: string): { data: string; truncated: boo
 
 // Windows: DPAPI. macOS/Linux: chaveiro do sistema (ou arquivo só do usuário, ao lado do banco) + AES-256-GCM.
 const enc = process.platform === "win32" ? new DpapiEncryptor() : platformEncryptor(dirname(process.env["CALIXTO_DB"] ?? join(homedir(), ".calixto", "calixto.db")));
+// A tradução por NVIDIA/Groq/Google usa as mesmas chaves do cofre de contas que o Assistente.
+setLanguageKeyResolver((ctx, provider) => new ApiRunner(ctx, enc).resolveApiKey(provider));
 
 function formatTaskForWire(t: CoreTask) {
   return {

@@ -90,7 +90,7 @@ describe("catálogo de idiomas da interface", () => {
     // o tradutor compara com espaços normalizados, então o teste também
     const html = read("index.html");
     const htmlN = html.replace(/\s+/g, " ");
-    const js = read("app.js") + read("assistant.js"); // assistant.js monta mensagens próprias com tr()
+    const js = read("app.js") + read("assistant.js") + read("assistant-keys.js"); // assistant*.js montam mensagens próprias com tr()
     const msgs = read("locales-messages.js");
     const fixedPart = (k: string): string =>
       k.split(/\{\w+\}/).map((s) => s.replace(/^[\s()·:—[]+|[\s()·:—\]]+$/g, "")).sort((a, b) => b.length - a.length)[0] ?? k;

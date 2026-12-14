@@ -739,11 +739,14 @@
               <div class="lang-card">
                 <div class="lang-card-head"><strong>Provedor e privacidade</strong></div>
                 <div class="settings-row">
-                  <div class="settings-text"><strong>Provedor de tradução</strong></div>
+                  <div class="settings-text"><strong>Provedor de tradução</strong><small>NVIDIA, Groq e Google usam a chave cadastrada em “Chaves do Assistente” e exigem “Permitir serviço externo”. O endereço é fixo.</small></div>
                   <select id="lang-provider" class="settings-select lang-field" data-testid="lang-provider">
                     <option value="none">Nenhum (só frases prontas)</option>
                     <option value="lmstudio">LM Studio (neste computador)</option>
                     <option value="openai-compatible">API compatível com OpenAI</option>
+                    <option value="nvidia">NVIDIA (nuvem)</option>
+                    <option value="groq">Groq (nuvem)</option>
+                    <option value="google">Google Gemini (nuvem)</option>
                   </select>
                 </div>
                 <div class="settings-row">
@@ -762,6 +765,34 @@
                   <span class="settings-text"><strong>Projeto privado</strong><small>Nunca usa serviço externo, mesmo que esteja permitido acima.</small></span>
                   <input id="lang-private" type="checkbox" class="nt-switch" data-testid="lang-private" />
                 </label>
+              </div>
+
+              <div class="lang-card" id="assistant-keys" data-testid="assistant-keys">
+                <div class="lang-card-head"><strong>Chaves do Assistente</strong><small>Cole a chave do provedor de IA que o Assistente vai usar. Ela fica guardada criptografada neste computador e nunca aparece de novo na tela.</small></div>
+                <div class="settings-row apikey-row">
+                  <div class="settings-text"><strong data-no-i18n>NVIDIA</strong><small class="apikey-status" data-testid="apikey-status-nvidia" aria-live="polite"></small></div>
+                  <div class="apikey-controls">
+                    <input id="apikey-nvidia" class="settings-input lang-input" type="password" maxlength="400" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" data-testid="apikey-nvidia" />
+                    <button type="button" class="lang-btn" data-testid="apikey-save-nvidia">Salvar chave</button>
+                    <button type="button" class="lang-btn ghost" data-testid="apikey-remove-nvidia">Remover chave</button>
+                  </div>
+                </div>
+                <div class="settings-row apikey-row">
+                  <div class="settings-text"><strong data-no-i18n>Groq</strong><small class="apikey-status" data-testid="apikey-status-groq" aria-live="polite"></small></div>
+                  <div class="apikey-controls">
+                    <input id="apikey-groq" class="settings-input lang-input" type="password" maxlength="400" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" data-testid="apikey-groq" />
+                    <button type="button" class="lang-btn" data-testid="apikey-save-groq">Salvar chave</button>
+                    <button type="button" class="lang-btn ghost" data-testid="apikey-remove-groq">Remover chave</button>
+                  </div>
+                </div>
+                <div class="settings-row apikey-row">
+                  <div class="settings-text"><strong data-no-i18n>Google (Gemini)</strong><small class="apikey-status" data-testid="apikey-status-google" aria-live="polite"></small></div>
+                  <div class="apikey-controls">
+                    <input id="apikey-google" class="settings-input lang-input" type="password" maxlength="400" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" data-testid="apikey-google" />
+                    <button type="button" class="lang-btn" data-testid="apikey-save-google">Salvar chave</button>
+                    <button type="button" class="lang-btn ghost" data-testid="apikey-remove-google">Remover chave</button>
+                  </div>
+                </div>
               </div>
 
               <div class="lang-card">

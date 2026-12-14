@@ -89,6 +89,7 @@ window.CalixtoI18n?.onChange(() => {
     }
     renderActiveTerminalOutput();
     assistant?.relabel();
+    assistantKeys?.relabel();
   } catch {
     // a tela ainda não terminou de carregar: a próxima renderização já usa o idioma novo
   }
@@ -143,6 +144,7 @@ import { createCommFx } from "./comm-fx.js";
 import { playFarewell } from "./farewell.js";
 import { playStartup } from "./startup.js";
 import { createAssistant } from "./assistant.js";
+import { createKeyManager } from "./assistant-keys.js";
 import DEFAULT_CATALOG from "./models-catalog.js";
 
 // Renderer: untrusted by design. It can only call window.calixto.invoke / startupInfo / onEvent (see preload.cjs).
@@ -169,6 +171,7 @@ const SAVE_DELAY_MS = 400;
 const $ = (id) => document.getElementById(id);
 // Painel do Assistente (conversa com o agent.loop do daemon). Criado mais abaixo; as telas só chamam refresh() com `?.`.
 let assistant = null;
+let assistantKeys = null;
 
 const els = {
   banner: $("banner"),
@@ -5976,6 +5979,11 @@ document.getElementById("btn-export-role")?.addEventListener("click", async () =
 // ====================================================
 const assistantPanel = document.getElementById("assistant-panel");
 const assistantButton = document.getElementById("btn-assistant");
+const assistantKeysCard = document.getElementById("assistant-keys");
+if (assistantKeysCard) {
+  assistantKeys = createKeyManager({ root: assistantKeysCard, call, tr });
+  document.querySelector('[data-settings-tab="language"]')?.addEventListener("click", () => void assistantKeys.refresh());
+}
 if (assistantPanel) {
   assistant = createAssistant({ root: assistantPanel, call, tr, getActiveId: () => state.activeId });
   const setAssistantOpen = (open) => {
@@ -7157,8 +7165,9 @@ const LANG_ENGINE = (() => {
     $("lang-provider").value = p.kind ?? "none";
     $("lang-url").value = p.baseUrl ?? "";
     $("lang-model").value = p.model ?? "";
-    const hasServer = p.kind === "lmstudio" || p.kind === "openai-compatible";
-    $("lang-url").disabled = !hasServer;
+    const isCloud = p.kind === "nvidia" || p.kind === "groq" || p.kind === "google"; // endereço fixo, chave do cofre
+    const hasServer = p.kind === "lmstudio" || p.kind === "openai-compatible" || isCloud;
+    $("lang-url").disabled = !hasServer || isCloud;
     $("lang-model").disabled = !hasServer;
     $("lang-external").checked = Boolean(p.allowExternal);
     $("lang-private").checked = Boolean(current.privateProject);

@@ -46,4 +46,8 @@ As duas mudanças desta etapa estão em branches separadas, uma empilhada na out
 Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
 
 ## Limites (honestidade)
-Os testes automatizados usam modelos simulados (servidor HTTP local). Modelo real: só a NVIDIA foi validada, com o `eval:real` (12/12) e uma conversa real pelo painel do Assistente; **Gemini e Groq nunca foram chamados de verdade** (sem chaves). O painel do Assistente (botão "Assistente" na barra superior) chama o `agent.loop` pelo protocolo e permite cancelar a pergunta em andamento (`agent.cancel`).
+Os testes automatizados usam modelos simulados (servidor HTTP local). Modelo real com **prova no repositório**: só a NVIDIA, com o `eval:real` (12/12) e uma conversa real pelo painel do Assistente.
+
+**Gemini e Groq:** o dono informa ter testado os dois por conta própria. Essa afirmação não foi reproduzida nem registrada aqui (não há saída de execução no repositório), então não é contada como resultado. Para registrar com prova: `GEMINI_API_KEY=... GROQ_API_KEY=... pnpm --filter @calixto/agents eval:real` e anexar a saída ao PR.
+
+O painel do Assistente (botão "Assistente" na barra superior) chama o `agent.loop` pelo protocolo e permite cancelar a pergunta em andamento (`agent.cancel`); recarregar a tela também cancela.

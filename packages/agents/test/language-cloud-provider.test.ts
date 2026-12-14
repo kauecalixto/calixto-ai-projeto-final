@@ -25,7 +25,7 @@ afterEach(async () => {
 const PT = "Corrija o erro de login e não altere o banco de dados.";
 const EN = "Fix the login error and do not change the database.";
 
-interface Fake { readonly url: string; readonly calls: Array<{ auth: string; model: string; path: string }> }
+interface Fake { readonly url: string; readonly calls: Array<{ auth: string; model: string; path: string; body: Record<string, unknown> }> }
 async function startCloud(): Promise<Fake> {
   const calls: Fake["calls"] = [];
   const server: Server = createServer((req, res) => {
@@ -35,7 +35,7 @@ async function startCloud(): Promise<Fake> {
       res.setHeader("content-type", "application/json");
       if (req.url?.endsWith("/models")) return void res.end(JSON.stringify({ data: [{ id: "m" }] }));
       const body = JSON.parse(Buffer.concat(parts).toString("utf8")) as { model: string; messages: Array<{ role: string; content: string }> };
-      calls.push({ auth: String(req.headers.authorization ?? ""), model: body.model, path: req.url ?? "" });
+      calls.push({ auth: String(req.headers.authorization ?? ""), model: body.model, path: req.url ?? "", body: body as unknown as Record<string, unknown> });
       const user = body.messages.filter((m) => m.role === "user").pop()?.content ?? "";
       res.end(JSON.stringify({ choices: [{ message: { content: user.includes(PT) ? user.split(PT).join(EN) : user } }], usage: { total_tokens: 7 } }));
     });
@@ -98,6 +98,20 @@ describe("tradução pelo daemon com NVIDIA, Groq e Google (servidor HTTP real n
     },
     30_000,
   );
+
+  it("NVIDIA: pede resposta SEM raciocínio (tradução rápida); Groq e Google não recebem esse campo", async () => {
+    for (const [kind, env] of [["nvidia", "NVIDIA"], ["groq", "GROQ"], ["google", "GOOGLE"]] as const) {
+      const cloud = await startCloud();
+      process.env[`CALIXTO_${env}_BASE_URL`] = cloud.url;
+      const s = await setup();
+      await s.saveKey(kind, `chave-${kind}-123456`);
+      await s.configure({ kind, allowExternal: true });
+      await s.preview();
+      const body = cloud.calls.at(-1)!.body;
+      if (kind === "nvidia") expect(body["chat_template_kwargs"]).toEqual({ enable_thinking: false });
+      else expect(body).not.toHaveProperty("chat_template_kwargs");
+    }
+  }, 60_000);
 
   it("sem a permissão 'serviço externo' nada sai, mesmo com chave", async () => {
     const cloud = await startCloud();

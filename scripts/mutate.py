@@ -186,6 +186,8 @@ M = [
      [("packages/agents/src/language-service.ts", "JSON.stringify([s.provider, s.glossary, cloudKey])", "JSON.stringify([s.provider, s.glossary])")], "test/language-cloud-provider.test.ts", "kill"),
     ("lang.cloud.4 trocar de provedor herda o modelo do anterior", "agents",
      [("packages/language/src/settings.ts", "(base.provider.kind !== kind && rp.model === undefined)", "false")], "test/language-cloud-provider.test.ts", "kill"),
+    ("lang.cloud.5 a NVIDIA volta a raciocinar antes de traduzir (lenta)", "agents",
+     [("packages/agents/src/language-service.ts", 'const extraBody = s.provider.kind === "nvidia" ?', 'const extraBody = false ?')], "test/language-cloud-provider.test.ts", "kill"),
     ("loop.26 a leitura volta a liberar pastas de credenciais (.git/.aws/.ssh)", "agents",
      [("packages/agents/src/loop/tools.ts", 'const SENSITIVE_DIR = new Set([".git", ".ssh", ".aws", ".gnupg", ".kube", ".docker"]);', 'const SENSITIVE_DIR = new Set<string>([]);')], "test/agent-loop.test.ts", "kill"),
     ("loop.27 um terminal de agente pode iniciar o agent.loop (gastar a cota das chaves)", "agents",

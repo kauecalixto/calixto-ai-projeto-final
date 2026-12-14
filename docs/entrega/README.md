@@ -41,7 +41,7 @@ Três PRs empilhados no repositório `kauecalixto/calixto-ai-projeto-final` (cad
 3. (1:10) Assistente do workspace (`agent.loop`): pergunta sobre os arquivos; mostrar o log de cada ferramenta chamada.
 4. (1:50) Segurança: um README malicioso tenta mandar vazar o `.env`; o agente só resume e o log mostra as ações recusadas.
 4b. (2:10) Cancelar: perguntar algo longo e apertar Cancelar; o log mostra que o modelo parou de ser chamado (não é só a tela).
-5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos: provado com modelos simulados e com a NVIDIA real), testes com mutação, instaladores para Windows, Linux e macOS.
+5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos: provado com modelos simulados e com a NVIDIA real), testes com mutação, instaladores para Windows e Linux (o macOS foi retirado por enquanto e será refeito).
 
 **Fala do fechamento (sem exagero):** "O rodízio entre Gemini, Groq e NVIDIA está coberto por testes com servidor local; com modelo real eu mostro a NVIDIA rodando ao vivo."
 

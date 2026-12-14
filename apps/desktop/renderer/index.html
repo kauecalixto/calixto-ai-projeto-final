@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calixto AI</title>
+    <link rel="stylesheet" href="vendor/xterm.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="vendor/xterm.js"></script>
+    <script src="vendor/addon-fit.js"></script>
+    <script src="vendor/addon-webgl.js"></script>
+    <script src="locales.js"></script>
+    <script src="locales-messages.js"></script>
+    <script src="i18n.js"></script>
+    <script src="platform-icons.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div id="banner" role="alert" data-testid="banner" hidden></div>
+    
+    <div id="app-shell">
+      <!-- Barra Lateral (Sidebar) -->
+      <aside id="sidebar" aria-label="Painel Lateral de Workspaces">
+        <div class="sidebar-header">
+          <div class="app-brand">
+            <div class="brand-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M16.6 7.4A6.5 6.5 0 1 0 16.6 16.6" />
+                <circle cx="16.6" cy="7.4" r="2" fill="currentColor" stroke="none" />
+                <circle cx="16.6" cy="16.6" r="2" fill="currentColor" stroke="none" />
+                <path d="M13 8.6C13.3 10.7 14.3 11.7 16.4 12 14.3 12.3 13.3 13.3 13 15.4 12.7 13.3 11.7 12.3 9.6 12 11.7 11.7 12.7 10.7 13 8.6Z" fill="#fde68a" stroke="none" />
+              </svg>
+            </div>
+            <div class="brand-info">
+              <span class="brand-title">Calixto</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span class="section-title">Espaços de Trabalho</span>
+            <span class="section-count" id="workspace-count">0</span>
+          </div>
+          
+          <form id="new-form" class="new-workspace-form" autocomplete="off">
+            <div class="input-action-group">
+              <input id="new-name" type="text" maxlength="200" placeholder="Novo projeto..." aria-label="Nome do novo workspace" required />
+              <button type="submit" data-testid="create" class="create-btn" title="Criar Workspace">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+            </div>
+          </form>
+          <button type="button" id="add-project-folder" class="sidebar-link" data-testid="add-project-folder" title="Escolher uma pasta do computador como projeto">
+            <span aria-hidden="true">📁</span> Adicionar projeto de uma pasta…
+          </button>
+
+          <ul id="list" data-testid="workspace-list" class="workspace-list"></ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <button type="button" id="btn-settings" class="sidebar-link settings-link" data-testid="open-settings" title="Configurações (Ctrl+,)">
+            <span aria-hidden="true">⚙</span> Configurações
+          </button>
+          <div id="usage-rings" class="usage-rings" data-testid="usage-rings" aria-label="Uso dos agentes" hidden></div>
+        </div>
+      </aside>
+
+      <!-- Área Principal do Canvas -->
+      <main id="main-content">
+        <!-- Barra de Topo do Workspace -->
+        <header id="topbar">
+          <div class="topbar-left">
+            <button type="button" id="toggle-sidebar-btn" class="icon-btn" title="Alternar Barra Lateral" aria-label="Alternar Barra Lateral">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M9 3v18" />
+              </svg>
+            </button>
+            <div class="workspace-header-title">
+              <h2 id="title" data-testid="title">Selecione um Workspace</h2>
+              <span id="status" data-testid="camera-status" class="save-indicator" role="status" aria-live="polite">pronto</span>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            
+            <div class="topbar-controls-group">
+
+
+              <button type="button" id="btn-partituras" class="icon-text-btn" title="Arranjos: conjuntos de nós salvos do canvas">
+                <span>📖<b class="lbl"> Arranjos</b></span>
+              </button>
+
+              <button type="button" id="btn-presets-roles" class="icon-text-btn" title="Catálogo de Presets e Sistema de Papéis">
+                <span>📋<b class="lbl"> Presets & Papéis</b></span>
+              </button>
+
+              <button type="button" id="btn-orchestration" class="icon-text-btn" title="Orquestração Multiagente e Tarefas">
+                <span>⚡<b class="lbl"> Orquestração</b></span>
+              </button>
+            </div>
+
+            <div class="pill-badge-counter">
+              <span class="badge-dot"></span>
+              <output id="node-count" data-testid="node-count" data-no-i18n>0 nó(s)</output>
+            </div>
+
+            <div class="pill-badge-counter" title="Terminais com processo em execução neste espaço de trabalho">
+              <span class="badge-dot"></span>
+              <output id="terminal-count" data-testid="terminal-count" data-no-i18n>0 terminais abertos</output>
+            </div>
+          </div>
+        </header>
+
+        <!-- Dock Flutuante Centralizado Superior -->
+        <div id="floating-dock" aria-label="Ferramentas do Canvas">
+          <button type="button" class="dock-btn active" id="dock-cursor" title="Modo Seleção / Pan (V)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 3l7 18 3-7 7-3L3 3z" />
+            </svg>
+            <span>Navegar</span>
+          </button>
+          
+          <div class="dock-divider"></div>
+
+          <button type="button" class="dock-btn primary-action" data-action="add-terminal" id="toolbar-add-terminal" title="Criar Terminal no Canvas (T)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+            <span>+ Terminal</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-action="add-filetree" id="toolbar-add-filetree" title="Criar Árvore de Arquivos (F)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>+ Arquivos</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-action="add-portal" id="toolbar-add-portal" title="Criar Navegador Portal (P)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            <span>+ Portal</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-action="add-note" data-testid="add-note" title="Criar Nota Adesiva (N)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span>+ Nota</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-action="add-text" id="toolbar-add-text" title="Criar Texto / Anotação Livre (X)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="4 7 4 4 20 4 20 7" />
+              <line x1="9" y1="20" x2="15" y2="20" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+            </svg>
+            <span>+ Texto</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-action="toggle-connect-mode" id="toolbar-connect-mode" title="Modo Conectar Nós (L)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span>Conectar (L)</span>
+          </button>
+
+          <div class="dock-divider"></div>
+
+          <button type="button" class="dock-btn" data-action="reset-camera" id="toolbar-reset-camera" title="Recentralizar Câmera (Espaço)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="22" y1="12" x2="18" y2="12" />
+              <line x1="6" y1="12" x2="2" y2="12" />
+              <line x1="12" y1="6" x2="12" y2="2" />
+              <line x1="12" y1="22" x2="12" y2="18" />
+            </svg>
+            <span>Centralizar</span>
+          </button>
+        </div>
+
+        <!-- Barra contextual do nó selecionado | reiniciar | apagar) -->
+        <div id="node-context-bar" aria-label="Ações do nó selecionado" hidden>
+          <button type="button" class="ctx-btn" data-node-action="rename" title="Editar nome (F2)" aria-label="Editar nome">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" /><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6 8 16l1.4-4z" /></svg>
+          </button>
+          <span class="ctx-sep"></span>
+          <button type="button" class="ctx-btn" data-node-action="connect" title="Conectar a outro nó (L)" aria-label="Conectar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3 3v-3H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M17 9h3a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2v3l-3-3h-4a1 1 0 0 1-1-1v-1" /></svg>
+          </button>
+          <button type="button" class="ctx-btn" data-node-action="fold" title="Recolher / expandir" aria-label="Recolher ou expandir">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 14h18" /></svg>
+          </button>
+          <span class="ctx-sep"></span>
+          <button type="button" class="ctx-btn" data-node-action="links" title="Conexões deste nó" aria-label="Conexões">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="8" r="2" /><path d="M6 7v10" /><path d="M18 10c0 4-6 3-12 7" /></svg>
+            <span class="ctx-badge" id="node-context-git-badge" hidden>0</span>
+          </button>
+          <span class="ctx-sep"></span>
+          <button type="button" class="ctx-btn" data-node-action="restart" title="Reiniciar terminal" aria-label="Reiniciar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+          </button>
+          <span class="ctx-sep"></span>
+          <button type="button" class="ctx-btn ctx-danger" data-node-action="delete" title="Apagar nó" aria-label="Apagar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" /><path d="M9 7V4h6v3" /></svg>
+          </button>
+        </div>
+        <div id="node-links-popover" role="menu" aria-label="Nós conectados" hidden></div>
+
+        <!-- Canvas Infinito (Viewport & World) com Dot Grid Matrix -->
+        <div id="viewport" data-testid="viewport" aria-label="Canvas Interativo">
+          <div id="world">
+            <svg id="connections-svg" class="connections-layer" aria-hidden="true">
+              <defs>
+                <linearGradient id="wire-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="50%" stop-color="#818cf8" />
+                  <stop offset="100%" stop-color="#c084fc" />
+                </linearGradient>
+                <filter id="wire-glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#38bdf8" flood-opacity="0.6"/>
+                </filter>
+              </defs>
+            </svg>
+            <svg id="comm-fx-svg" class="connections-layer" aria-hidden="true"></svg>
+            <div id="nodes-container"></div>
+          </div>
+
+          <!-- Widget de Navegação e Zoom Flutuante no Canto Inferior Direito -->
+          <div id="zoom-widget" class="floating-widget-bottom-right" aria-label="Controle de Câmera">
+            <div id="toolbar" class="camera-nav-group">
+              <button type="button" class="zoom-btn" data-action="pan-left" title="Mover esquerda" aria-label="Mover para a esquerda">←</button>
+              <button type="button" class="zoom-btn" data-action="pan-up" title="Mover cima" aria-label="Mover para cima">↑</button>
+              <button type="button" class="zoom-btn" data-action="pan-down" title="Mover baixo" aria-label="Mover para baixo">↓</button>
+              <button type="button" class="zoom-btn" data-action="pan-right" title="Mover direita" aria-label="Mover para a direita">→</button>
+            </div>
+            <div class="dock-divider"></div>
+            <button type="button" class="zoom-btn" data-action="zoom-out" aria-label="Diminuir Zoom">−</button>
+            <output id="camera" data-testid="camera" class="zoom-display">100%</output>
+            <button type="button" class="zoom-btn" data-action="zoom-in" aria-label="Aumentar Zoom">+</button>
+          </div>
+        </div>
+
+        <!-- Painel de Terminais Inferior Retrátil estilo VS Code -->
+        <section id="terminal-panel" aria-label="Console de Terminais Integrados">
+          <div id="terminal-header">
+            <div class="terminal-header-left">
+              <div class="terminal-traffic-lights">
+                <span class="light red"></span>
+                <span class="light yellow"></span>
+                <span class="light green"></span>
+              </div>
+              <span id="terminal-title">TERMINAL ATIVO</span>
+              <div class="terminal-select-wrapper">
+                <select id="terminal-select" data-testid="terminal-select" aria-label="Terminais abertos"></select>
+              </div>
+            </div>
+
+            <div class="terminal-header-right">
+              <select id="terminal-shell" data-testid="terminal-shell" class="shell-select" aria-label="Tipo de Shell">
+                <option value="powershell">PowerShell</option>
+                <option value="cmd">Command Prompt (cmd)</option>
+              </select>
+              <button type="button" id="terminal-create" data-testid="terminal-create" class="term-btn">
+                <span>+ Novo Shell</span>
+              </button>
+              <button type="button" id="terminal-kill" data-testid="terminal-kill" class="term-btn danger">
+                <span>Encerrar</span>
+              </button>
+              <button type="button" id="terminal-minimize" class="icon-btn-sm" title="Minimizar Painel">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          
+          <pre id="terminal-output" data-testid="terminal-output" tabindex="0"></pre>
+          
+          <form id="terminal-input-form" class="terminal-input-bar" autocomplete="off">
+            <span class="prompt-symbol">❯</span>
+            <input id="terminal-input" data-testid="terminal-input" type="text" placeholder="Executar comando no shell selecionado..." aria-label="Comando do terminal" />
+            <button type="submit" id="terminal-send" data-testid="terminal-send" class="terminal-send-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal "Novo Terminal" unificado (terminais e agentes) -->
+    <div id="terminal-create-modal" class="modal-overlay" hidden>
+      <div class="modal-card nt-card" role="dialog" aria-labelledby="terminal-modal-title">
+        <form id="terminal-create-form" autocomplete="off">
+          <div class="nt-header">
+            <button type="button" id="terminal-modal-cancel" class="nt-link">Cancelar</button>
+            <h3 id="terminal-modal-title">Novo Terminal</h3>
+            <button type="submit" id="terminal-modal-submit" class="nt-link nt-link-primary">Criar</button>
+          </div>
+
+          <div class="nt-section-label" id="nt-quick-label">INÍCIO RÁPIDO</div>
+          <div id="quickstart-grid" class="quickstart-grid" role="radiogroup" aria-label="Início rápido">
+            <button type="button" class="quickstart-card active" data-preset="claude"><span class="qs-icon">✺</span><span>Claude Code</span></button>
+            <button type="button" class="quickstart-card" data-preset="codex"><span class="qs-icon">◎</span><span>Codex</span></button>
+            <button type="button" class="quickstart-card" data-preset="antigravity"><span class="qs-icon">✦</span><span>Antigravity</span></button>
+            <button type="button" class="quickstart-card" data-preset="opencode"><span class="qs-icon">▯</span><span>OpenCode</span></button>
+            <button type="button" class="quickstart-card" data-preset="shell"><span class="qs-icon">&gt;_</span><span>Shell</span></button>
+          </div>
+
+          <div class="nt-tabs" role="tablist">
+            <button type="button" class="nt-tab active" data-nt-tab="details" role="tab">Detalhes</button>
+            <button type="button" class="nt-tab" data-nt-tab="look" role="tab">Aparência</button>
+            <button type="button" class="nt-tab" data-nt-tab="agent" role="tab">Agente</button>
+          </div>
+
+          <div class="nt-pane" data-nt-pane="details">
+            <div class="form-group">
+              <label for="terminal-name-input">Nome do Terminal</label>
+              <input id="terminal-name-input" type="text" maxlength="100" placeholder="Nome do terminal" />
+            </div>
+            <div class="form-group">
+              <label for="terminal-init-cmd-input">Comando</label>
+              <input id="terminal-init-cmd-input" class="mono" type="text" maxlength="1000" placeholder="ex: claude, codex, ou deixe vazio para shell" />
+            </div>
+            <div class="nt-row">
+              <span class="nt-row-label">Executa em</span>
+              <select id="terminal-env-select" class="settings-select" aria-label="Ambiente de execução">
+                <option value="local">Local (Windows)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="terminal-cwd-input">Diretório de Trabalho</label>
+              <div class="nt-cwd-row">
+                <input id="terminal-cwd-input" class="mono" type="text" maxlength="500" placeholder="vazio = padrão do espaço de trabalho" />
+                <button type="button" id="terminal-cwd-browse" class="nt-browse">Procurar…</button>
+              </div>
+            </div>
+            <label class="nt-switch-row">
+              <span class="nt-switch-text"><strong>Monitorar Atividade</strong><small>Detecta a saída do terminal e avisa quando o trabalho termina.</small></span>
+              <input type="checkbox" id="terminal-monitor-checkbox" class="nt-switch" />
+            </label>
+            <label class="nt-switch-row">
+              <span class="nt-switch-text"><strong>Coordenador <span class="coordinator-sparkle">👑</span></strong><small>Promove este terminal a coordenador: ele pode organizar o restante do canvas.</small></span>
+              <input type="checkbox" id="terminal-coordinator-checkbox" class="nt-switch" />
+            </label>
+            <details class="nt-advanced">
+              <summary>Avançado</summary>
+              <div class="form-group">
+                <label for="terminal-env-input">Variáveis de ambiente (uma por linha: CHAVE=VALOR)</label>
+                <textarea id="terminal-env-input" rows="2" placeholder="NODE_ENV=development"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="terminal-shell-select">Shell base</label>
+                <select id="terminal-shell-select">
+                  <option value="powershell">PowerShell</option>
+                  <option value="cmd">Command Prompt (cmd.exe)</option>
+                </select>
+              </div>
+            </details>
+          </div>
+
+          <div class="nt-pane" data-nt-pane="look" hidden>
+            <div class="nt-section-label nt-label-flush">Ícone</div>
+            <div id="icon-grid" class="icon-grid">
+              <button type="button" class="icon-cell active" data-icon="" aria-label="Ícone padrão">Aa</button>
+              <button type="button" class="icon-cell" data-icon=">_" aria-label="Ícone >_">>_</button>
+              <button type="button" class="icon-cell" data-icon="✺" aria-label="Ícone ✺">✺</button>
+              <button type="button" class="icon-cell" data-icon="◎" aria-label="Ícone ◎">◎</button>
+              <button type="button" class="icon-cell" data-icon="✦" aria-label="Ícone ✦">✦</button>
+              <button type="button" class="icon-cell" data-icon="▯" aria-label="Ícone ▯">▯</button>
+              <button type="button" class="icon-cell" data-icon="⚙" aria-label="Ícone ⚙">⚙</button>
+              <button type="button" class="icon-cell" data-icon="🛡" aria-label="Ícone 🛡">🛡</button>
+              <button type="button" class="icon-cell" data-icon="💬" aria-label="Ícone 💬">💬</button>
+              <button type="button" class="icon-cell" data-icon="🧠" aria-label="Ícone 🧠">🧠</button>
+              <button type="button" class="icon-cell" data-icon="⚡" aria-label="Ícone ⚡">⚡</button>
+              <button type="button" class="icon-cell" data-icon="🔧" aria-label="Ícone 🔧">🔧</button>
+              <button type="button" class="icon-cell" data-icon="🌐" aria-label="Ícone 🌐">🌐</button>
+              <button type="button" class="icon-cell" data-icon="📁" aria-label="Ícone 📁">📁</button>
+              <button type="button" class="icon-cell" data-icon="🧪" aria-label="Ícone 🧪">🧪</button>
+              <button type="button" class="icon-cell" data-icon="👁" aria-label="Ícone 👁">👁</button>
+              <button type="button" class="icon-cell" data-icon="🚀" aria-label="Ícone 🚀">🚀</button>
+              <button type="button" class="icon-cell" data-icon="🐛" aria-label="Ícone 🐛">🐛</button>
+            </div>
+            <div class="nt-section-label nt-label-flush">Cor</div>
+            <div id="color-swatches" class="color-swatches">
+              <button type="button" class="swatch active" data-color="#0a84ff" aria-label="Azul"></button>
+              <button type="button" class="swatch" data-color="#ff453a" aria-label="Vermelho"></button>
+              <button type="button" class="swatch" data-color="#30d158" aria-label="Verde"></button>
+              <button type="button" class="swatch" data-color="#ff9f0a" aria-label="Laranja"></button>
+              <button type="button" class="swatch" data-color="#bf5af2" aria-label="Roxo"></button>
+              <button type="button" class="swatch" data-color="#ff375f" aria-label="Rosa"></button>
+              <button type="button" class="swatch" data-color="#64d2ff" aria-label="Ciano"></button>
+              <button type="button" class="swatch" data-color="#ffd60a" aria-label="Amarelo"></button>
+              <label class="swatch swatch-custom" title="Cor personalizada"><input id="terminal-color-input" type="color" value="#0a84ff" /></label>
+            </div>
+            <div id="look-seg" class="nt-seg" role="tablist">
+              <button type="button" class="nt-seg-btn active" data-look="terminal">Terminal</button>
+              <button type="button" class="nt-seg-btn" data-look="chat">Chat</button>
+            </div>
+            <div id="look-terminal">
+              <div class="nt-section-label nt-label-flush">Tema do terminal</div>
+            <div id="theme-grid" class="theme-grid">
+              <button type="button" class="theme-card active" data-theme="system"><span class="theme-preview theme-system">~/dev<br>$ ▌</span><span>Sistema</span></button>
+              <button type="button" class="theme-card" data-theme="dark"><span class="theme-preview theme-dark">~/dev<br>$ ▌</span><span>Escuro</span></button>
+              <button type="button" class="theme-card" data-theme="light"><span class="theme-preview theme-light">~/dev<br>$ ▌</span><span>Claro</span></button>
+              <button type="button" class="theme-card" data-theme="custom"><span class="theme-preview theme-custom">~/dev<br>$ ▌</span><span>Personalizado</span></button>
+            </div>
+            <div id="theme-custom-row" class="theme-custom-row" hidden>
+              <label>Fundo <input id="theme-custom-bg" type="color" value="#101418" /></label>
+              <label>Texto <input id="theme-custom-fg" type="color" value="#e6edf3" /></label>
+            </div>
+            </div>
+            <div id="look-chat" hidden>
+              <label class="nt-switch-row">
+                <span class="nt-switch-text"><strong>Iniciar no Modo de Chat</strong><small>O nó abre na visão de conversa em vez do terminal.</small></span>
+                <input type="checkbox" id="chat-start" class="nt-switch" />
+              </label>
+              <div class="nt-section-label nt-label-flush">Fonte</div>
+              <div class="chat-font-row">
+                <select id="chat-font">
+                  <option value="system">Sistema</option>
+                  <option value="Segoe UI">Segoe UI</option>
+                  <option value="Consolas">Consolas</option>
+                  <option value="Cascadia Code">Cascadia Code</option>
+                  <option value="Arial">Arial</option>
+                </select>
+                <input id="chat-size" type="number" min="9" max="28" value="13" /> <span class="nt-hint">pt</span>
+              </div>
+              <div id="chat-preview" class="chat-preview">abc 012 →|←</div>
+            </div>
+          </div>
+
+          <div class="nt-pane" data-nt-pane="agent" hidden>
+            <p class="nt-hint">Atribua uma responsabilidade para definir o foco deste agente.</p>
+            <div class="role-picker">
+              <input id="role-search" type="text" placeholder="Buscar responsabilidades..." />
+              <button type="button" id="role-new" class="role-new">+ Nova Responsabilidade</button>
+              <div id="role-new-form" class="role-new-form" hidden>
+                <input id="role-new-name" type="text" maxlength="100" placeholder="Nome (ex: Revisão de segurança)" />
+                <textarea id="role-new-prompt" rows="3" placeholder="Instruções: o foco, as regras e o que entregar"></textarea>
+                <div class="role-new-actions">
+                  <button type="button" id="role-new-cancel" class="nt-link nt-link-muted">Cancelar</button>
+                  <button type="button" id="role-new-save" class="nt-link nt-link-primary">Salvar</button>
+                </div>
+              </div>
+              <div id="role-list" class="role-list"></div>
+            </div>
+            <button type="button" id="role-remove" class="nt-link nt-link-muted" hidden>Remover Responsabilidade</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Configurações do aplicativo -->
+    <div id="settings-modal" class="modal-overlay" hidden>
+      <div class="modal-card settings-card" role="dialog" aria-labelledby="settings-title">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <h3 id="settings-title">Configurações</h3>
+            <p class="modal-subtitle">As mudanças valem na hora e ficam salvas neste computador</p>
+          </div>
+          <button type="button" id="settings-close" class="modal-close-btn" aria-label="Fechar">×</button>
+        </div>
+        <div class="settings-body">
+          <nav class="settings-nav" role="tablist" aria-label="Seções">
+            <button type="button" class="settings-tab active" data-settings-tab="look" role="tab">Aparência</button>
+            <button type="button" class="settings-tab" data-settings-tab="canvas" role="tab">Tela</button>
+            <button type="button" class="settings-tab" data-settings-tab="terminal" role="tab">Terminal</button>
+            <button type="button" class="settings-tab" data-settings-tab="notify" role="tab">Notificações</button>
+            <button type="button" class="settings-tab" data-settings-tab="usage" role="tab">Uso dos agentes</button>
+            <button type="button" class="settings-tab" data-settings-tab="skills" role="tab">Skills</button>
+            <button type="button" class="settings-tab" data-settings-tab="language" role="tab">Idioma</button>
+            <button type="button" class="settings-tab" data-settings-tab="data" role="tab">Dados</button>
+            <button type="button" class="settings-tab" data-settings-tab="keys" role="tab">Atalhos</button>
+          </nav>
+          <div class="settings-panes">
+            <section class="settings-pane" data-settings-pane="look">
+              <div class="settings-row">
+                <div class="settings-text"><strong>Esquema de cores</strong><small>Cores da interface inteira.</small></div>
+            <select id="theme-scheme-select" class="settings-select">
+            <option value="calixto">🎨 Calixto</option>
+            <option value="dracula">🧛 Dracula</option>
+            <option value="catppuccin-mocha">☕ Catppuccin Mocha</option>
+            <option value="catppuccin-latte">🥛 Catppuccin Latte (Claro)</option>
+            <option value="tokyo-night">🗼 Tokyo Night</option>
+            <option value="gruvbox">🌲 Gruvbox Dark</option>
+            <option value="nord">❄️ Nord</option>
+            </select>
+              </div>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Cursor de mão ao passar o mouse</strong><small>Mostra a mãozinha sobre botões e menus, como num navegador. Desligado, usa a seta como um app nativo.</small></span>
+                <input id="set-hand" type="checkbox" class="nt-switch" />
+              </label>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="terminal" hidden>
+              <label class="settings-row win-only">
+                <span class="settings-text"><strong>Terminais no WSL</strong><small>Mostra as distribuições do Subsistema do Windows para Linux em “Executa em” ao criar um terminal. A CLI do Calixto (<code>calixto</code>) ainda não funciona dentro do WSL.</small></span>
+                <input id="set-wsl" type="checkbox" class="nt-switch" />
+              </label>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Restaurar as sessões dos agentes</strong><small>Ao abrir o app, os agentes (Claude, Antigravity, Codex…) voltam sozinhos e retomam a última conversa quando a CLI permite.</small></span>
+                <input id="set-restore" type="checkbox" class="nt-switch" />
+              </label>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Tema dos terminais novos</strong><small>Sistema segue o esquema de cores do app. Cada terminal pode mudar o próprio tema em Editar.</small></div>
+                <select id="set-term-theme" class="settings-select">
+                  <option value="system">Sistema</option>
+                  <option value="dark">Escuro</option>
+                  <option value="light">Claro</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Família da fonte</strong></div>
+                <select id="set-term-family" class="settings-select">
+                  <option value="cascadia">Cascadia Code</option>
+                  <option value="consolas">Consolas</option>
+                  <option value="lucida">Lucida Console</option>
+                  <option value="courier">Courier New</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Tamanho da fonte</strong><small>Em pixels. Vale para todos os terminais.</small></div>
+                <input id="set-term-font" class="settings-input" type="number" min="10" max="24" step="1" />
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Formato do cursor</strong></div>
+                <select id="set-term-cursor" class="settings-select">
+                  <option value="block">Bloco</option>
+                  <option value="bar">Barra</option>
+                  <option value="underline">Sublinhado</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Espaçamento horizontal</strong><small>Pixels extras entre as letras.</small></div>
+                <input id="set-term-letter" class="settings-input" type="number" min="0" max="4" step="1" />
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Espaçamento vertical</strong><small>Altura da linha (1 = junto, 1,6 = bem aberto).</small></div>
+                <select id="set-term-line" class="settings-select">
+                  <option value="1">1,00</option>
+                  <option value="1.15">1,15</option>
+                  <option value="1.25">1,25</option>
+                  <option value="1.4">1,40</option>
+                  <option value="1.6">1,60</option>
+                </select>
+              </div>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Aceleração por GPU</strong><small>Desenha o terminal pela placa de vídeo: bem mais fluido com Claude, Antigravity e saídas grandes. Vale para terminais novos.</small></span>
+                <input id="set-term-gpu" type="checkbox" class="nt-switch" />
+              </label>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Cursor piscando</strong></span>
+                <input id="set-term-blink" type="checkbox" class="nt-switch" />
+              </label>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Histórico do terminal</strong><small>Linhas que dá para rolar para cima. Mais linhas usam mais memória.</small></div>
+                <select id="set-term-scrollback" class="settings-select">
+                  <option value="1000">1.000 linhas</option>
+                  <option value="5000">5.000 linhas</option>
+                  <option value="10000">10.000 linhas</option>
+                  <option value="20000">20.000 linhas</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Shell padrão</strong><small>Já vem marcado ao criar um terminal novo.</small></div>
+                <select id="set-default-shell" class="settings-select">
+                  <option value="powershell">PowerShell</option>
+                  <option value="cmd">Command Prompt (cmd.exe)</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="canvas" hidden>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Fundo do canvas</strong></div>
+                <select id="set-canvas-bg" class="settings-select">
+                  <option value="grid">Grade</option>
+                  <option value="dots">Pontos</option>
+                  <option value="plain">Liso</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div class="settings-text"><strong>Estilo de seleção</strong><small>Contorno do nó selecionado.</small></div>
+                <select id="set-selection" class="settings-select">
+                  <option value="dashed">Borda tracejada</option>
+                  <option value="solid">Borda contínua</option>
+                </select>
+              </div>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Focar ao passar o cursor</strong><small>Ao repousar o ponteiro sobre um terminal, ele recebe o foco para digitação, sem precisar clicar.</small></span>
+                <input id="set-focus-hover" type="checkbox" class="nt-switch" />
+              </label>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Confirmar antes de excluir</strong><small>Pergunta antes de apagar nós com a tecla Delete (terminais abertos são encerrados).</small></span>
+                <input id="set-confirm-delete" type="checkbox" class="nt-switch" />
+              </label>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Fios com física</strong><small>Os fios balançam como corda quando você move os nós. Desligue para fios parados.</small></span>
+                <input id="set-rope" type="checkbox" class="nt-switch" />
+              </label>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="notify" hidden>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Avisos do Windows</strong><small>Mostra uma notificação do sistema quando um agente avisar você. O aviso dentro do app continua aparecendo.</small></span>
+                <input id="set-notify" type="checkbox" class="nt-switch" />
+              </label>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="usage" hidden>
+              <label class="settings-row">
+                <span class="settings-text"><strong>Mostrar o uso dos agentes</strong><small>Anéis de consumo no rodapé da barra lateral. Lido só de arquivos locais que as próprias CLIs gravam; nenhum login é lido e nada sai do computador.</small></span>
+                <input id="set-show-usage" type="checkbox" class="nt-switch" />
+              </label>
+              <div id="settings-usage-agents" class="usage-cards" aria-live="polite"></div>
+              <p class="settings-note">A porcentagem compara a janela atual de 5 h com o seu pico dos últimos 7 dias. O limite do seu plano não é legível neste computador; quando a própria CLI informa o limite (Codex), usamos o número dela.</p>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="skills" hidden>
+              <div class="settings-text settings-section-title"><strong>Suas skills</strong><small>Uma skill é uma pasta com um arquivo <code>SKILL.md</code>. O Calixto não traz nenhuma pronta: você adiciona as suas e escolhe em quais ferramentas instalar uma cópia.</small></div>
+              <div class="skills-toolbar">
+                <button type="button" id="skills-add" class="action-btn primary" data-testid="skills-add">+ Adicionar skill…</button>
+              </div>
+              <div id="settings-skills" class="skills-list" aria-live="polite"></div>
+              <p class="settings-note">As cópias vão para a pasta de skills da própria ferramenta (<code>~/.claude/skills</code>, <code>~/.agents/skills</code>, <code>~/.gemini/config/skills</code>, <code>~/.hermes/skills</code>). O Calixto só atualiza ou remove o que ele mesmo instalou; uma skill sua com o mesmo nome nunca é tocada. Links simbólicos, mais de 300 arquivos ou mais de 5 MB são recusados. Dentro do WSL as skills ainda não valem.</p>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="language" hidden>
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Idiomas</strong><small>Interface, usuário e agentes são configurados separadamente.</small></div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Idioma da interface</strong><small>Idioma dos menus, botões e mensagens do Calixto AI. Vale na hora.</small></div>
+                  <select id="lang-interface" class="settings-select lang-field" data-testid="lang-interface" data-no-i18n></select>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Idioma do usuário</strong><small>Idioma em que você escreve para os agentes e lê as respostas.</small></div>
+                  <select id="lang-user" class="settings-select lang-field" data-testid="lang-user" data-no-i18n></select>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Idioma dos agentes (padrão)</strong><small>Idioma em que as instruções são enviadas a cada agente. “Original” não traduz.</small></div>
+                  <select id="lang-agent-default" class="settings-select lang-field" data-testid="lang-agent-default"></select>
+                </div>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Idioma por agente</strong><small>Opcional: um idioma diferente para um agente específico. Shells nunca são traduzidos.</small></div>
+                <div class="lang-agent-add">
+                  <input id="lang-agent-name" class="settings-input lang-input" type="text" maxlength="64" placeholder="Nome do agente" spellcheck="false" />
+                  <select id="lang-agent-lang" class="settings-select"></select>
+                  <button type="button" id="lang-agent-add" class="lang-btn">Adicionar</button>
+                </div>
+                <div id="lang-agent-list" class="lang-agent-list"></div>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Tradução e tokens</strong></div>
+                <label class="settings-row">
+                  <span class="settings-text"><strong>Traduzir instruções e respostas</strong><small>Desligado por padrão. Ligado, traduz entre o seu idioma e o do agente. Código, comandos, caminhos e segredos nunca são traduzidos.</small></span>
+                  <input id="lang-enabled" type="checkbox" class="nt-switch" data-testid="lang-enabled" />
+                </label>
+                <label class="settings-row">
+                  <span class="settings-text"><strong>Otimizar tokens</strong><small>Remove repetição e espaços sobrando antes de enviar. Nunca remove requisitos, restrições nem regras de segurança.</small></span>
+                  <input id="lang-optimize" type="checkbox" class="nt-switch" data-testid="lang-optimize" />
+                </label>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Verificar a tradução</strong><small>Confere se o modelo traduziu em vez de obedecer uma ordem escondida no texto: traduz de volta e compara com o original.</small></div>
+                  <select id="lang-verify" class="settings-select lang-field" data-testid="lang-verify">
+                    <option value="suspicious">Só quando suspeito (recomendado)</option>
+                    <option value="always">Sempre (mais lento)</option>
+                    <option value="off">Desligado</option>
+                  </select>
+                </div>
+                <label class="settings-row">
+                  <span class="settings-text"><strong>Mostrar o texto original</strong><small>No modo conversa, mostra um botão para ver o texto como foi enviado ao agente e a resposta no idioma original.</small></span>
+                  <input id="lang-show-original" type="checkbox" class="nt-switch" />
+                </label>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Orçamento de tokens por agente</strong><small>0 = sem limite. “Avisar” só sinaliza; “Bloquear” não envia o pedido quando o limite acaba.</small></div>
+                  <div class="lang-budget">
+                    <input id="lang-budget" class="settings-input lang-input lang-input-sm" type="number" min="0" max="100000000" step="1000" data-testid="lang-budget" />
+                    <select id="lang-budget-policy" class="settings-select" data-testid="lang-budget-policy">
+                      <option value="warn">Avisar</option>
+                      <option value="block">Bloquear</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Provedor e privacidade</strong></div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Provedor de tradução</strong></div>
+                  <select id="lang-provider" class="settings-select lang-field" data-testid="lang-provider">
+                    <option value="none">Nenhum (só frases prontas)</option>
+                    <option value="lmstudio">LM Studio (neste computador)</option>
+                    <option value="openai-compatible">API compatível com OpenAI</option>
+                  </select>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Endereço do servidor</strong></div>
+                  <input id="lang-url" class="settings-input lang-input" type="text" maxlength="200" placeholder="http://127.0.0.1:1234/v1" spellcheck="false" data-testid="lang-url" />
+                </div>
+                <div class="settings-row">
+                  <div class="settings-text"><strong>Modelo</strong></div>
+                  <input id="lang-model" class="settings-input lang-input" type="text" maxlength="100" placeholder="qwen2.5-7b-instruct" spellcheck="false" data-testid="lang-model" />
+                </div>
+                <label class="settings-row">
+                  <span class="settings-text"><strong>Permitir serviço externo</strong><small>Envia o texto para fora deste computador (código, caminhos e segredos já saem ocultos). Ligue só se confiar no serviço.</small></span>
+                  <input id="lang-external" type="checkbox" class="nt-switch" data-testid="lang-external" />
+                </label>
+                <label class="settings-row">
+                  <span class="settings-text"><strong>Projeto privado</strong><small>Nunca usa serviço externo, mesmo que esteja permitido acima.</small></span>
+                  <input id="lang-private" type="checkbox" class="nt-switch" data-testid="lang-private" />
+                </label>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Glossário do projeto</strong><small>Termos que nunca são traduzidos, um por linha. Os termos do Calixto já estão incluídos.</small></div>
+                <textarea id="lang-glossary" class="lang-textarea" rows="3" spellcheck="false" data-testid="lang-glossary"></textarea>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head"><strong>Testar a tradução</strong><small>Mostra o que seria enviado ao agente, sem enviar nada a nenhum terminal.</small></div>
+                <textarea id="lang-test-text" class="lang-textarea" rows="3" placeholder="Texto de teste" data-testid="lang-test-text"></textarea>
+                <div class="lang-test-actions">
+                  <button type="button" id="lang-test-run" class="lang-btn" data-testid="lang-test-run">Testar</button>
+                  <div id="lang-test-status" class="lang-status" aria-live="polite"></div>
+                </div>
+                <div class="lang-test-out">
+                  <div><h5>Texto original</h5><pre id="lang-test-orig" data-no-i18n></pre></div>
+                  <div><h5>Texto traduzido</h5><pre id="lang-test-out" data-no-i18n data-testid="lang-test-out"></pre></div>
+                </div>
+              </div>
+
+              <div class="lang-card">
+                <div class="lang-card-head lang-card-head-row">
+                  <div><strong>Métricas do Language Engine</strong><small>Só contagens e tempos. Nenhum texto seu é guardado aqui.</small></div>
+                  <button type="button" id="lang-metrics-refresh" class="lang-btn ghost">Atualizar</button>
+                </div>
+                <div id="lang-metrics" class="lang-metrics" aria-live="polite" data-testid="lang-metrics"></div>
+              </div>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="data" hidden>
+              <div class="settings-text settings-section-title"><strong>Uso de armazenamento</strong><small>Tamanho aproximado dos dados de cada projeto (nós, conexões e histórico).</small></div>
+              <div id="settings-usage" class="settings-usage" aria-live="polite"></div>
+            </section>
+
+            <section class="settings-pane" data-settings-pane="keys" hidden>
+              <dl class="settings-keys">
+                <dt><kbd>T</kbd></dt><dd>Novo terminal</dd>
+                <dt><kbd>N</kbd></dt><dd>Nova nota</dd>
+                <dt><kbd>F</kbd></dt><dd>Nova árvore de arquivos</dd>
+                <dt><kbd>P</kbd></dt><dd>Novo portal (navegador)</dd>
+                <dt><kbd>L</kbd></dt><dd>Modo conexão (ligar nós com fios)</dd>
+                <dt><kbd>V</kbd></dt><dd>Modo seleção / mover o canvas</dd>
+                <dt><kbd>Ctrl</kbd>+<kbd>,</kbd></dt><dd>Abrir as Configurações</dd>
+                <dt><kbd>F2</kbd></dt><dd>Renomear o projeto selecionado na lista</dd>
+                <dt><kbd>Delete</kbd></dt><dd>Remover o projeto selecionado na lista</dd>
+              </dl>
+            </section>
+          </div>
+        </div>
+        <div class="settings-footer">
+          <button type="button" id="settings-reset" class="reset-btn" data-testid="settings-reset" aria-live="polite">
+            <svg class="reset-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4" /><polyline points="3 3.5 3 9 8.5 9" /></svg>
+            <span id="settings-reset-label">Redefinir para o padrão</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Contextual Flutuante -->
+    <div id="context-menu" class="context-menu" hidden></div>
+
+    <!-- Painel de Arranjos (conjuntos de nós salvos do canvas) -->
+    <aside id="partituras-panel" class="partituras-panel" hidden aria-label="Arranjos">
+      <div class="pt-head">
+        <button type="button" id="pt-close" class="pt-icon-btn" aria-label="Fechar">×</button>
+        <strong>Arranjos</strong>
+        <button type="button" id="pt-import" class="pt-btn pt-import" title="Importar arranjo de um arquivo .json">Importar</button>
+        <input id="pt-import-file" type="file" accept=".json,application/json" hidden />
+      </div>
+      <div id="pt-list" class="pt-list"></div>
+      <div id="pt-empty" class="pt-empty">
+        <div class="pt-empty-icon">📖</div>
+        <h4>Nenhum arranjo ainda</h4>
+        <p>Um arranjo é um conjunto de nós salvo do seu canvas: agentes com suas responsabilidades, notas, portais e as conexões entre eles.</p>
+        <p>Adicione uma a qualquer espaço de trabalho para trazer toda a configuração de volta.</p>
+        <p class="pt-empty-hint">Para criar uma, selecione elementos no canvas, clique com o botão direito e escolha Arranjos → Criar nova.</p>
+      </div>
+    </aside>
+
+    <!-- Nome do arranjo (não existe window.prompt) -->
+    <div id="partitura-name-modal" class="modal-overlay" hidden>
+      <form id="partitura-name-form" class="modal-card confirm-dialog" role="dialog" aria-labelledby="pt-name-title" autocomplete="off">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <h3 id="pt-name-title">Novo arranjo</h3>
+            <p id="pt-name-sub" class="modal-subtitle"></p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="pt-name-input">Nome</label>
+            <input id="pt-name-input" type="text" maxlength="100" placeholder="Ex: Time de revisão" />
+          </div>
+        </div>
+        <div class="modal-actions pt-name-actions">
+          <button type="button" id="pt-name-cancel" class="cancel-btn">Cancelar</button>
+          <button type="submit" id="pt-name-save" class="submit-btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal de Confirmação para Fechamento de Processo Ativo -->
+    <div id="confirm-modal" class="modal-overlay" hidden>
+      <div class="modal-card confirm-dialog" role="dialog" aria-labelledby="confirm-modal-title">
+        <div class="modal-header">
+          <div class="modal-header-icon danger">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="modal-header-text">
+            <h3 id="confirm-modal-title">Encerrar Terminal Ativo?</h3>
+            <p id="confirm-modal-desc" class="modal-subtitle">Este terminal possui um processo em execução. Deseja realmente interrompê-lo?</p>
+          </div>
+        </div>
+        <div class="confirm-actions">
+          <button type="button" id="confirm-modal-cancel" class="cancel-btn">Cancelar</button>
+          <button type="button" id="confirm-modal-confirm" class="confirm-btn-danger">Sim, Encerrar Processo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Presets & Papéis -->
+    <div id="presets-roles-modal" class="modal-overlay" hidden>
+      <div class="modal-card modal-card-lg" role="dialog" aria-labelledby="pr-modal-title">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <h3 id="pr-modal-title">Catálogo de Presets CLI & Sistema de Papéis</h3>
+            <p class="modal-subtitle">Gerencie presets de agentes, importe e exporte role.json e valide requisitos de execução</p>
+          </div>
+          <button type="button" id="pr-modal-close" class="modal-close-btn" aria-label="Fechar">×</button>
+        </div>
+        
+        <div class="modal-tabs">
+          <button type="button" class="tab-btn active" id="tab-presets-btn">Presets CLI</button>
+          <button type="button" class="tab-btn" id="tab-roles-btn">Papéis & Responsabilidades</button>
+        </div>
+
+        <div id="tab-presets-content" class="modal-body">
+          <div class="modal-action-bar">
+            <button type="button" id="btn-import-preset" class="action-btn">📥 Importar Preset (JSON)</button>
+            <button type="button" id="btn-export-preset" class="action-btn">📤 Exportar Preset</button>
+            <button type="button" id="btn-new-custom-preset" class="action-btn primary">+ Novo Preset Personalizado</button>
+          </div>
+          <form id="custom-preset-form" class="pr-form" hidden autocomplete="off" novalidate>
+            <h4 class="pr-form-title">Novo preset personalizado</h4>
+            <label>Nome<input id="cp-name" type="text" maxlength="100" placeholder="Meu agente" required /></label>
+            <label>Descrição (opcional)<input id="cp-desc" type="text" maxlength="500" placeholder="O que ele faz" /></label>
+            <label>Executável<input id="cp-exec" type="text" maxlength="260" placeholder="python  ou  C:/ferramentas/app.exe" required spellcheck="false" /></label>
+            <label>Argumentos (separados por espaço)<input id="cp-args" type="text" placeholder="-u bot.py --verbose" spellcheck="false" /></label>
+            <p class="pr-form-hint">Use um nome que esteja no PATH ou um caminho sem espaços. Não coloque senhas nem chaves aqui: o preset é guardado em texto. Não são aceitos <code>&amp; | ; &lt; &gt; $ ( ) ^ %</code> nem aspas.</p>
+            <p id="cp-error" class="pr-form-error" role="alert" hidden></p>
+            <div class="pr-form-actions">
+              <button type="button" id="cp-cancel" class="action-btn">Cancelar</button>
+              <button type="submit" id="cp-save" class="action-btn primary">Salvar preset</button>
+            </div>
+          </form>
+          <div id="presets-list" class="presets-grid-container">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+        <div id="tab-roles-content" class="modal-body" hidden>
+          <div class="modal-action-bar">
+            <button type="button" id="btn-import-role" class="action-btn">📥 Importar role.json</button>
+            <button type="button" id="btn-export-role" class="action-btn">📤 Exportar role.json</button>
+          </div>
+          <div id="roles-list" class="roles-grid-container">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Orquestração Multiagente & Tarefas -->
+    <div id="orchestration-modal" class="modal-overlay" hidden>
+      <div class="modal-card modal-card-lg" role="dialog" aria-labelledby="orch-modal-title">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <h3 id="orch-modal-title">Orquestração Multiagente & Tarefas</h3>
+            <p class="modal-subtitle">Delegue tarefas entre agentes conectados, gerencie dependências e monitore o fluxo</p>
+          </div>
+          <button type="button" id="orch-modal-close" class="modal-close-btn" aria-label="Fechar">×</button>
+        </div>
+
+        <div class="modal-body">
+          <form id="delegate-task-form" class="agent-custom-form">
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="delegate-from-select">Agente Solicitante (Origem)</label>
+                <select id="delegate-from-select"></select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="delegate-to-select">Agente Alvo (Destino - conectado via comm)</label>
+                <select id="delegate-to-select"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="delegate-title-input">Título da Tarefa</label>
+              <input id="delegate-title-input" type="text" placeholder="Ex: Implementar parser ANSI" required />
+            </div>
+            <div class="form-group">
+              <label for="delegate-prompt-input">Instrução / Prompt Detalhado</label>
+              <textarea id="delegate-prompt-input" rows="3" placeholder="Especifique os requisitos, critérios de aceite e artefatos esperados..." required></textarea>
+            </div>
+            <button type="submit" class="submit-btn">Delegar Tarefa e Registrar no Grafo</button>
+          </form>
+
+          <label class="modal-section-label section-mt">FLUXO DE TRABALHO & TAREFAS ATIVAS</label>
+          <div id="orchestration-tasks-list" class="tasks-table-container">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="undo-indicator" class="undo-indicator"></div>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lançador da CLI do Calixto para macOS e Linux (o equivalente de calixto.cmd).
+# Usa o mesmo runtime do app (CALIXTO_NODE) para funcionar em máquinas sem Node instalado.
+dir=$(cd "$(dirname "$0")" && pwd)
+if [ -n "$CALIXTO_NODE" ]; then
+  ELECTRON_RUN_AS_NODE=1 exec "$CALIXTO_NODE" "$dir/calixto.mjs" "$@"
+else
+  exec node "$dir/calixto.mjs" "$@"
+fi

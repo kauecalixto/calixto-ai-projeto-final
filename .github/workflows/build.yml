@@ -1,0 +1,71 @@
+# Compila, testa e empacota o Calixto AI em Windows, macOS e Linux.
+# Os testes rodam em cada sistema (é a única forma de saber se o app funciona fora do Windows); os pacotes saem como artefatos.
+name: build
+
+# Só manual (Actions > build > Run workflow). O teste do macOS roda sozinho em mac.yml.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows, package: "pnpm package:win" }
+          - { os: macos-latest, name: mac-arm64, package: "node scripts/package-unix.mjs" }
+          - { os: ubuntu-latest, name: linux-x64, package: "node scripts/package-unix.mjs" }
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Baixar o binário do Electron (o pnpm 11 não executa o postinstall dele)
+        run: node apps/desktop/node_modules/electron/install.js
+      - name: Compilar o node-pty (o pacote só traz binários prontos para Windows e macOS)
+        if: runner.os == 'Linux'
+        run: |
+          cd "$(dirname "$(node -p "require.resolve('node-pty/package.json', { paths: ['packages/agents'] })")")"
+          npx --yes node-gyp@11.2.0 rebuild
+      - run: pnpm -r typecheck
+      - name: Testes do núcleo e do daemon
+        run: |
+          pnpm --filter @calixto/core test
+          pnpm --filter @calixto/agents test
+      - name: Testes de interface do desktop (Electron de verdade)
+        shell: bash
+        env:
+          ELECTRON_DISABLE_SANDBOX: "1"
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update && sudo apt-get install -y xvfb
+            xvfb-run -a pnpm --filter @calixto/desktop test
+          else
+            pnpm --filter @calixto/desktop test
+          fi
+      - name: Empacotar
+        run: ${{ matrix.package }}
+      - name: Teste de fumaça do pacote (o app abre e responde)
+        shell: bash
+        run: |
+          case "${{ matrix.name }}" in
+            windows) ./dist/Calixto-win32-x64/Calixto.exe --version ;;
+            mac-arm64) "./dist/Calixto AI.app/Contents/MacOS/Calixto AI" --version ;;
+            linux-x64) ./dist/Calixto-linux-x64/calixto-ai --no-sandbox --version ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calixto-${{ matrix.name }}
+          path: |
+            dist/Calixto-AI-Setup.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error

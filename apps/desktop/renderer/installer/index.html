@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title></title>
+  <link rel="stylesheet" href="./installer.css" />
+</head>
+<body>
+  <div id="shell">
+    <header class="titlebar">
+      <span class="tb-title" data-t="windowTitle"></span>
+      <span class="tb-actions">
+        <button type="button" id="tb-min" class="tb-btn" data-t-aria="minimize"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button type="button" id="tb-close" class="tb-btn tb-close" data-t-aria="close"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+      </span>
+    </header>
+
+    <aside class="rail">
+      <div class="rail-brand">
+        <svg class="mark" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="m-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b86ff"/><stop offset="0.55" stop-color="#5a5ff0"/><stop offset="1" stop-color="#7a3fe0"/></linearGradient>
+            <radialGradient id="m-shine" cx="0.28" cy="0.18" r="0.7"><stop offset="0" stop-color="#fff" stop-opacity="0.32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+            <linearGradient id="m-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9dcff"/></linearGradient>
+            <linearGradient id="m-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f5b73b"/></linearGradient>
+          </defs>
+          <rect x="44" y="44" width="112" height="112" rx="30" fill="url(#m-bg)"/>
+          <rect x="44" y="44" width="112" height="112" rx="30" fill="url(#m-shine)"/>
+          <rect x="44.6" y="44.6" width="110.8" height="110.8" rx="29.4" fill="none" stroke="#fff" stroke-opacity="0.28"/>
+          <path d="M125.2 80.3A32 32 0 1 0 125.2 119.7" fill="none" stroke="url(#m-glass)" stroke-width="12.8" stroke-linecap="round"/>
+          <g><circle cx="128.8" cy="76.8" r="9.2" fill="#eaf4ff"/><circle cx="128.8" cy="76.8" r="3.8" fill="#5a6ff0"/></g>
+          <g><circle cx="128.8" cy="123.2" r="9.2" fill="#eaf4ff"/><circle cx="128.8" cy="123.2" r="3.8" fill="#6a55ec"/></g>
+          <path class="mark-star" d="M108 83C109.4 93.2 114.8 98.6 125 100 114.8 101.4 109.4 106.8 108 117 106.6 106.8 101.2 101.4 91 100 101.2 98.6 106.6 93.2 108 83Z" fill="url(#m-gold)"/>
+        </svg>
+        <div class="rail-name">Calixto AI</div>
+        <div class="rail-ver" id="rail-ver"></div>
+      </div>
+      <ol class="steps" id="steps" data-t-aria="stepsLabel">
+        <li data-step="welcome"><span class="node"></span><span class="label" data-t="stepWelcome"></span></li>
+        <li data-step="terms"><span class="node"></span><span class="label" data-t="stepTerms"></span></li>
+        <li data-step="location"><span class="node"></span><span class="label" data-t="stepLocation"></span></li>
+        <li data-step="options"><span class="node"></span><span class="label" data-t="stepOptions"></span></li>
+        <li data-step="install"><span class="node"></span><span class="label" data-t="stepInstall"></span></li>
+        <li data-step="done"><span class="node"></span><span class="label" data-t="stepDone"></span></li>
+      </ol>
+    </aside>
+
+    <main class="content">
+      <svg class="hero" id="hero" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      <section class="page" data-page="welcome" hidden>
+        <h1 data-t="welcomeTitle"></h1>
+        <p class="lead" data-t="welcomeLead"></p>
+        <ul class="points">
+          <li data-t="welcomeP1"></li>
+          <li data-t="welcomeP2"></li>
+          <li data-t="welcomeP3"></li>
+        </ul>
+        <div class="callout" id="existing-callout" hidden>
+          <span class="callout-star" aria-hidden="true"></span>
+          <span id="existing-text"></span>
+        </div>
+      </section>
+
+      <section class="page" data-page="terms" hidden>
+        <h1 data-t="termsTitle"></h1>
+        <div class="cards">
+          <div class="card"><h3 data-t="cInstallTitle"></h3><p id="c-install"></p></div>
+          <div class="card"><h3 data-t="cReqTitle"></h3><p id="c-req"></p></div>
+          <div class="card"><h3 data-t="cDataTitle"></h3><p data-t="cData"></p></div>
+        </div>
+        <div class="terms-box" tabindex="0" id="terms-text"></div>
+        <label class="check"><input type="checkbox" id="accept" /><span class="box" aria-hidden="true"></span><span data-t="accept"></span></label>
+      </section>
+
+      <section class="page" data-page="location" hidden>
+        <h1 data-t="locTitle"></h1>
+        <p class="lead" data-t="locLead"></p>
+        <div class="path-row">
+          <input type="text" id="dir" spellcheck="false" autocomplete="off" data-t-aria="dirLabel" />
+          <button type="button" id="browse" class="btn ghost" data-t="browse"></button>
+        </div>
+        <div class="status" id="dir-status" role="status" aria-live="polite"></div>
+        <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
+        <div class="meter-legend" id="meter-legend"></div>
+      </section>
+
+      <section class="page" data-page="options" hidden>
+        <h1 data-t="optTitle"></h1>
+        <label class="switch"><input type="checkbox" id="o-desktop" checked /><span class="track" aria-hidden="true"></span><span class="sw-text"><strong data-t="oDesktop"></strong><small data-t="oDesktopS"></small></span></label>
+        <label class="switch"><input type="checkbox" id="o-start" checked /><span class="track" aria-hidden="true"></span><span class="sw-text"><strong data-t="oStart"></strong><small data-t="oStartS"></small></span></label>
+        <label class="switch"><input type="checkbox" id="o-launch" checked /><span class="track" aria-hidden="true"></span><span class="sw-text"><strong data-t="oLaunch"></strong><small data-t="oLaunchS"></small></span></label>
+      </section>
+
+      <section class="page" data-page="install" hidden>
+        <h1 id="inst-title" data-t="instTitle"></h1>
+        <p class="lead" id="inst-stage"></p>
+        <div class="wire" aria-hidden="true"><span class="wire-back"></span><span class="wire-fill" id="wire-fill"></span><span class="wire-star" id="wire-star"></span></div>
+        <div class="pct" id="pct" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+        <p class="tip" id="inst-tip"></p>
+        <div class="errorbox" id="errorbox" hidden>
+          <h2 id="err-title"></h2>
+          <p id="err-body"></p>
+          <div class="err-actions" id="err-actions"></div>
+          <button type="button" class="linklike" id="err-log" data-t="errLog"></button>
+        </div>
+      </section>
+
+      <section class="page" data-page="done" hidden>
+        <div class="done-star" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 6C34 22 42 30 58 32 42 34 34 42 32 58 30 42 22 34 6 32 22 30 30 22 32 6Z" fill="url(#m-gold)"/></svg></div>
+        <h1 id="done-title" data-t="doneTitle"></h1>
+        <p class="lead" id="done-text"></p>
+        <label class="check"><input type="checkbox" id="d-launch" checked /><span class="box" aria-hidden="true"></span><span data-t="doneLaunch"></span></label>
+      </section>
+
+      <footer class="actions">
+        <button type="button" id="back" class="btn ghost" data-t="back"></button>
+        <span class="spacer"></span>
+        <button type="button" id="next" class="btn primary" data-t="next"></button>
+      </footer>
+    </main>
+  </div>
+  <script type="module" src="./installer.js"></script>
+</body>
+</html>

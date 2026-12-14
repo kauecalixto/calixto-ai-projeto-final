@@ -1,0 +1,80 @@
+# Teste do macOS: roda tudo num Mac do GitHub e guarda capturas de tela e pacotes como artefatos.
+# Os passos de teste não interrompem os seguintes (continue-on-error) para que cada rodada traga o quadro completo;
+# o último passo falha se algum deles falhou.
+name: mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Baixar o binário do Electron (o pnpm 11 não executa o postinstall dele)
+        run: node apps/desktop/node_modules/electron/install.js
+      - name: Informações do Mac
+        run: |
+          sw_vers
+          uname -m
+          node -v
+          apps/desktop/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron apps/desktop/ci/screen.cjs || true
+      - id: typecheck
+        name: Typecheck
+        continue-on-error: true
+        run: pnpm -r typecheck
+      - id: keychain
+        name: Cofre de segredos com o Keychain de verdade
+        continue-on-error: true
+        run: node scripts/ci-keychain-check.mjs
+      - id: core
+        name: Testes do núcleo
+        continue-on-error: true
+        run: pnpm --filter @calixto/core test
+      - id: agents
+        name: Testes do daemon (terminais de verdade)
+        continue-on-error: true
+        run: pnpm --filter @calixto/agents test
+      - id: desktop
+        name: Testes de interface (Electron no Mac)
+        continue-on-error: true
+        run: pnpm --filter @calixto/desktop test
+      - id: package
+        name: Empacotar (.app, .dmg e .zip)
+        continue-on-error: true
+        run: node scripts/package-unix.mjs
+      - id: smoke
+        name: Abrir o app empacotado, usar um terminal e tirar capturas de tela
+        continue-on-error: true
+        working-directory: apps/desktop
+        run: node ci/smoke.mjs "../../dist/Calixto AI.app/Contents/MacOS/Calixto AI" "../../dist/Calixto AI.app/Contents/Resources/app" ../../ci-out
+      - name: Estado dos arquivos do pacote
+        continue-on-error: true
+        run: |
+          ls -la "dist/Calixto AI.app/Contents/MacOS" || true
+          ls -la "dist/Calixto AI.app/Contents/Frameworks" | head -20 || true
+          codesign --verify --deep --strict "dist/Calixto AI.app" && echo "assinatura ad hoc válida" || echo "assinatura inválida"
+          ls -la dist/*.dmg dist/*.zip || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-resultados
+          path: |
+            ci-out/
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: warn
+      - name: Resumo
+        run: |
+          echo "typecheck=${{ steps.typecheck.outcome }} keychain=${{ steps.keychain.outcome }} core=${{ steps.core.outcome }} agents=${{ steps.agents.outcome }} desktop=${{ steps.desktop.outcome }} package=${{ steps.package.outcome }} smoke=${{ steps.smoke.outcome }}"
+          if [ "${{ steps.typecheck.outcome }}${{ steps.keychain.outcome }}${{ steps.core.outcome }}${{ steps.agents.outcome }}${{ steps.desktop.outcome }}${{ steps.package.outcome }}${{ steps.smoke.outcome }}" != "successsuccesssuccesssuccesssuccesssuccesssuccess" ]; then exit 1; fi

@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+# Install scripts are NOT run for dependencies unless listed here with a reason (supply-chain surface).
+# node-pty ships prebuilt binaries for win32-x64/arm64, so its install script (a fallback compile) is not needed.
+allowBuilds:
+  node-pty: false

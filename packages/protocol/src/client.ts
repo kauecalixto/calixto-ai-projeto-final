@@ -8,7 +8,8 @@ import {
  * Métodos que esperam um modelo de IA responder (várias chamadas em sequência) e por isso levam bem mais que os 10-15 s
  * das demais requisições. Têm teto próprio; o resto do protocolo continua com o tempo curto.
  */
-const LONG_RUNNING_MS: Partial<Record<string, number>> = { "agent.loop": 300_000 };
+// Map (e não objeto): um método como "__proto__" ou "constructor" não pode achar uma chave herdada de Object.prototype (daria timeout NaN).
+const LONG_RUNNING_MS = new Map<string, number>([["agent.loop", 300_000]]);
 
 export class AgentsError extends Error {
   readonly code: ErrorCode | "CONNECTION_CLOSED" | "TIMEOUT";
@@ -63,7 +64,7 @@ export class AgentsClient {
   }
 
   async request<M extends MethodName>(method: M, params: MethodParams<M>): Promise<MethodResult<M>> {
-    const raw = await this.#send(method, params, Math.max(this.#timeoutMs, LONG_RUNNING_MS[method] ?? 0));
+    const raw = await this.#send(method, params, Math.max(this.#timeoutMs, LONG_RUNNING_MS.get(method) ?? 0));
     return methods[method].result.parse(raw) as MethodResult<M>;
   }
 

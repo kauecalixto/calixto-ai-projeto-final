@@ -150,7 +150,7 @@ M = [
     ("desktop.assistant.7 o historico e unico para todos os workspaces", "desktop",
      [("apps/desktop/renderer/assistant.js", 'for (const m of id ? listFor(id) : [])', 'for (const m of id ? listFor("compartilhado") : [])')], "test/assistant.test.ts", "kill"),
     ("loop.19 cliente: agent.loop volta a ter so o tempo curto de 15 s das demais requisicoes", "agents",
-     [("packages/protocol/src/client.ts", "Math.max(this.#timeoutMs, LONG_RUNNING_MS[method] ?? 0)", "this.#timeoutMs")], "test/agent-loop-daemon.test.ts", "kill"),
+     [("packages/protocol/src/client.ts", "Math.max(this.#timeoutMs, LONG_RUNNING_MS.get(method) ?? 0)", "this.#timeoutMs")], "test/agent-loop-daemon.test.ts", "kill"),
 
     ("loop.20 agent.cancel nao aborta a execucao", "agents",
      [("packages/agents/src/handlers.ts", '    run?.abort();\n', '    void run;\n')], "test/agent-loop-cancel.test.ts", "kill"),

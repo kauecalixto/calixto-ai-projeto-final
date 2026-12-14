@@ -1,4 +1,4 @@
-# Calixto AI (nome provisório)
+# Calixto AI 
 
 Plataforma desktop para Windows com canvas infinito, workspaces ilimitados, agentes de IA (CLIs em terminal e APIs), conexões visuais e QA automatizado. Código independente.
 

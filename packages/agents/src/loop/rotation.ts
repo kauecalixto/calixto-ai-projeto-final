@@ -9,7 +9,16 @@ const MODELS_PER_PROVIDER: Readonly<Record<string, readonly string[]>> = {
   nvidia: ["nvidia/nemotron-3-ultra-550b-a55b", "mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
 };
 
-export const DEFAULT_PROVIDER_ORDER: readonly string[] = ["google", "groq"];
+export const DEFAULT_PROVIDER_ORDER: readonly string[] = ["google", "groq", "nvidia"];
+
+/**
+ * Endereço do provedor. O ambiente do daemon (nunca a interface) pode apontar para outro servidor com
+ * CALIXTO_<PROVEDOR>_BASE_URL, por exemplo um servidor local em testes; sem isso vale o endereço oficial.
+ */
+function baseUrlFor(provider: string, fallback: string): string {
+  const override = process.env[`CALIXTO_${provider.toUpperCase()}_BASE_URL`];
+  return override && /^https?:\/\//.test(override) ? override : fallback;
+}
 
 /**
  * Monta o rodízio na ordem pedida (o primeiro é o principal). Provedor sem chave configurada é pulado.
@@ -28,7 +37,7 @@ export function buildRotation(
     if (!apiKey) continue;
     for (const model of MODELS_PER_PROVIDER[provider] ?? [preset.model]) {
       entries.push({
-        client: createOpenAiCompatClient({ id: `${provider}/${model}`, baseUrl: preset.baseUrl, model, apiKey, ...(fetchImpl ? { fetchImpl } : {}) }),
+        client: createOpenAiCompatClient({ id: `${provider}/${model}`, baseUrl: baseUrlFor(provider, preset.baseUrl), model, apiKey, ...(fetchImpl ? { fetchImpl } : {}) }),
       });
     }
   }

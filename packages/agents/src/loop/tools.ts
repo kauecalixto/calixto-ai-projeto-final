@@ -9,7 +9,21 @@ export const MAX_TOOL_OUTPUT_CHARS = 8_000;
 const MAX_LIST_ITEMS = 200;
 
 /** Arquivos que o modelo nunca lê (podem ter segredos); `scan_secrets` continua podendo apontar onde estão. */
-const SENSITIVE_NAME = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|pfx|p12)|\.npmrc|\.netrc)$/i;
+const SENSITIVE_NAME =
+  /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|pfx|p12|keystore|jks|kdbx|tfvars)|\.npmrc|\.netrc|\.pypirc|\.htpasswd|\.git-credentials|\.dockercfg|credentials(\.json)?)$/i;
+/** Pastas inteiras de credenciais ou de configuração com tokens (ex.: URL remota com token em .git/config). */
+const SENSITIVE_DIR = new Set([".git", ".ssh", ".aws", ".gnupg", ".kube", ".docker"]);
+
+function isSensitive(root: string, file: string): boolean {
+  if (SENSITIVE_NAME.test(basename(file))) return true;
+  let realRoot = root;
+  try {
+    realRoot = realpathSync(root);
+  } catch {
+    // raiz inexistente: confine() já teria recusado
+  }
+  return relative(realRoot, file).split(/[\\/]/).some((part) => SENSITIVE_DIR.has(part.toLowerCase()));
+}
 
 function objectArgs(raw: unknown): Record<string, unknown> {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new ToolArgumentError("os argumentos precisam ser um objeto");
@@ -81,7 +95,7 @@ export function createWorkspaceTools(root: string): Tool<string>[] {
     parse: (raw) => pathArg(raw, true),
     run: (rel) => {
       const file = confine(root, rel);
-      if (SENSITIVE_NAME.test(basename(file))) throw new ToolArgumentError("arquivo de credenciais: leitura negada (use scan_secrets)");
+      if (isSensitive(root, file)) throw new ToolArgumentError("arquivo de credenciais: leitura negada (use scan_secrets)");
       const st = statSync(file);
       if (st.isDirectory()) throw new ToolArgumentError("é um diretório; use list_files");
       if (st.size > 1_000_000) throw new ToolArgumentError("arquivo grande demais (máximo 1 MB)");

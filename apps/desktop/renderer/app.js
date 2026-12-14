@@ -88,6 +88,7 @@ window.CalixtoI18n?.onChange(() => {
       if (n) paintWorkspaceBadge(li, n);
     }
     renderActiveTerminalOutput();
+    assistant?.relabel();
   } catch {
     // a tela ainda não terminou de carregar: a próxima renderização já usa o idioma novo
   }
@@ -141,6 +142,7 @@ import { formatBytes as fmtBytes, formatDateTime, formatNumber, formatRelative }
 import { createCommFx } from "./comm-fx.js";
 import { playFarewell } from "./farewell.js";
 import { playStartup } from "./startup.js";
+import { createAssistant } from "./assistant.js";
 import DEFAULT_CATALOG from "./models-catalog.js";
 
 // Renderer: untrusted by design. It can only call window.calixto.invoke / startupInfo / onEvent (see preload.cjs).
@@ -165,6 +167,9 @@ const PAN_STEP_PX = 120;
 const SAVE_DELAY_MS = 400;
 
 const $ = (id) => document.getElementById(id);
+// Painel do Assistente (conversa com o agent.loop do daemon). Criado mais abaixo; as telas só chamam refresh() com `?.`.
+let assistant = null;
+
 const els = {
   banner: $("banner"),
   form: $("new-form"),
@@ -992,6 +997,7 @@ async function deleteWorkspaceNow(ws) {
   state.activeTerminalId = null;
   els.title.textContent = "Selecione um Workspace";
   setEnabled(false);
+  void assistant?.refresh();
   renderList();
   renderNodes();
   renderTerminals();
@@ -3380,6 +3386,7 @@ async function select(id) {
     await restoreAgentSessions(id);
     void refreshWorkspaceTerminalCounts();
     await call("appState.set", { key: "activeWorkspaceId", value: id });
+    void assistant?.refresh();
   } catch (error) {
     setStatus(`erro (${error.code})`, "error");
   }
@@ -5963,6 +5970,25 @@ document.getElementById("btn-export-role")?.addEventListener("click", async () =
     setStatus("erro ao exportar papéis", "error");
   }
 });
+
+// ====================================================
+// Assistente do workspace: painel de conversa com o agent.loop (somente leitura, dentro da pasta do projeto)
+// ====================================================
+const assistantPanel = document.getElementById("assistant-panel");
+const assistantButton = document.getElementById("btn-assistant");
+if (assistantPanel) {
+  assistant = createAssistant({ root: assistantPanel, call, tr, getActiveId: () => state.activeId });
+  const setAssistantOpen = (open) => {
+    assistantPanel.hidden = !open;
+    assistantButton?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      void assistant.refresh();
+      document.getElementById("assistant-input")?.focus();
+    }
+  };
+  assistantButton?.addEventListener("click", () => setAssistantOpen(assistantPanel.hidden));
+  document.getElementById("assistant-close")?.addEventListener("click", () => setAssistantOpen(false));
+}
 
 // ====================================================
 // Orchestration & Multi-Agent Tasks Modal

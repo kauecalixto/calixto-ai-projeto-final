@@ -66,7 +66,7 @@ export interface ToolLogEntry {
   readonly refusedReason?: string;
 }
 
-export type LoopStatus = "done" | "max_turns" | "model_error";
+export type LoopStatus = "done" | "max_turns" | "model_error" | "cancelled";
 
 export interface LoopResult {
   readonly status: LoopStatus;

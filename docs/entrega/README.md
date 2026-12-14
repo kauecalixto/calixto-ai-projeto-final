@@ -30,14 +30,20 @@ Pessoas que trabalham com vários agentes de IA ao mesmo tempo e perdem o contro
 | 2 PRs por pessoa | Ver "PRs" abaixo |
 
 ## PRs
-As duas mudanças desta etapa estão em branches separadas, uma empilhada na outra: `feat/agent-loop` (base `main`) e `chore/qualidade-ci` (base `feat/agent-loop`). Para abrir: `gh pr create --base main --head feat/agent-loop` e, depois, `gh pr create --base feat/agent-loop --head chore/qualidade-ci`. É preciso que o repositório tenha um `origin` no GitHub.
+Três PRs empilhados no repositório `kauecalixto/calixto-ai-projeto-final` (cada base é a branch do anterior, então o diff de cada um mostra só a sua parte):
+1. #1 `feat/agent-loop` (base `main`): loop de agente, rodízio, prompt injection, evals.
+2. #2 `chore/qualidade-ci` (base `feat/agent-loop`): Biome, CI, agente de revisão, skills, guia de entrega.
+3. #3 `feat/agent-chat-ui` (base `chore/qualidade-ci`): painel do Assistente, cancelamento, revisão de segurança.
 
 ## Roteiro do vídeo de pitch (3 min)
 1. (0:00) Problema: "Quem usa vários agentes de IA perde o controle de quem faz o quê."
 2. (0:25) Demonstração: dois agentes em terminais no canvas; ligar um fio dá permissão de um falar com o outro.
 3. (1:10) Assistente do workspace (`agent.loop`): pergunta sobre os arquivos; mostrar o log de cada ferramenta chamada.
 4. (1:50) Segurança: um README malicioso tenta mandar vazar o `.env`; o agente só resume e o log mostra as ações recusadas.
-5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos), testes com mutação, instaladores para Windows, Linux e macOS.
+4b. (2:10) Cancelar: perguntar algo longo e apertar Cancelar; o log mostra que o modelo parou de ser chamado (não é só a tela).
+5. (2:30) Fechamento: custo zero (rodízio de modelos gratuitos: provado com modelos simulados e com a NVIDIA real), testes com mutação, instaladores para Windows e Linux (o macOS foi retirado por enquanto e será refeito).
+
+**Fala do fechamento (sem exagero):** "O rodízio entre Gemini, Groq e NVIDIA está coberto por testes com servidor local; com modelo real eu mostro a NVIDIA rodando ao vivo."
 
 ## Roteiro da apresentação (8 min)
 1. Dor e público (1 min). 2. Arquitetura: app, daemon, núcleo (1,5 min). 3. O loop do agente em código: `for`, ferramentas, limite, log (2 min). 4. Evals e prompt injection com mutação: mostrar um teste falhando quando a defesa é removida (2 min). 5. CI e histórico do Git (1 min). 6. Limites honestos e próximos passos (0,5 min).
@@ -46,4 +52,8 @@ As duas mudanças desta etapa estão em branches separadas, uma empilhada na out
 Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
 
 ## Limites (honestidade)
-Nenhum modelo real foi chamado nos testes automatizados (não havia chaves); o `eval:real` está pronto para rodar com chaves. A interface ainda não tem botão para o `agent.loop`: ele é chamado pelo protocolo do daemon.
+Os testes automatizados usam modelos simulados (servidor HTTP local). Modelo real com **prova no repositório**: só a NVIDIA, com o `eval:real` (12/12) e uma conversa real pelo painel do Assistente.
+
+**Gemini e Groq:** o dono informa ter testado os dois por conta própria. Essa afirmação não foi reproduzida nem registrada aqui (não há saída de execução no repositório), então não é contada como resultado. Para registrar com prova: `GEMINI_API_KEY=... GROQ_API_KEY=... pnpm --filter @calixto/agents eval:real` e anexar a saída ao PR.
+
+O painel do Assistente (botão "Assistente" na barra superior) chama o `agent.loop` pelo protocolo e permite cancelar a pergunta em andamento (`agent.cancel`); recarregar a tela também cancela.

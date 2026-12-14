@@ -99,6 +99,10 @@
                 <span>📋<b class="lbl"> Presets & Papéis</b></span>
               </button>
 
+              <button type="button" id="btn-assistant" class="icon-text-btn" data-testid="open-assistant" aria-expanded="false" aria-controls="assistant-panel" title="Assistente do workspace: conversa com o agente (somente leitura)">
+                <span>💬<b class="lbl"> Assistente</b></span>
+              </button>
+
               <button type="button" id="btn-orchestration" class="icon-text-btn" title="Orquestração Multiagente e Tarefas">
                 <span>⚡<b class="lbl"> Orquestração</b></span>
               </button>
@@ -255,6 +259,35 @@
         </div>
 
         <!-- Painel de Terminais Inferior Retrátil estilo VS Code -->
+        <aside id="assistant-panel" class="assistant-panel" data-testid="assistant-panel" aria-label="Assistente do workspace" hidden>
+          <header class="assistant-head">
+            <h3>Assistente</h3>
+            <output id="assistant-model" class="assistant-model" data-testid="assistant-model" data-no-i18n></output>
+            <button type="button" id="assistant-close" class="icon-btn-sm" data-testid="assistant-close" title="Fechar o assistente" aria-label="Fechar o assistente">✕</button>
+          </header>
+          <div class="assistant-provider-row">
+            <label for="assistant-provider">Provedor do modelo</label>
+            <select id="assistant-provider" data-testid="assistant-provider" class="settings-select">
+              <option value="auto">Automático (Gemini, Groq, NVIDIA)</option>
+              <option value="nvidia">NVIDIA</option>
+              <option value="groq">Groq</option>
+              <option value="google">Google Gemini</option>
+            </select>
+          </div>
+          <p id="assistant-notice" class="assistant-notice" data-testid="assistant-notice" role="status" hidden></p>
+          <ol id="assistant-messages" class="assistant-messages" data-testid="assistant-messages" role="log" aria-live="polite" aria-label="Conversa com o assistente"></ol>
+          <p id="assistant-status" class="assistant-status" data-testid="assistant-status" role="status" data-no-i18n></p>
+          <form id="assistant-form" class="assistant-form" data-testid="assistant-form" autocomplete="off">
+            <textarea id="assistant-input" data-testid="assistant-input" rows="2" maxlength="4000" placeholder="Pergunte sobre os arquivos do projeto…" aria-label="Pergunta para o assistente"></textarea>
+            <div class="assistant-actions">
+              <button type="button" id="assistant-clear" data-testid="assistant-clear" class="term-btn">Limpar conversa</button>
+              <button type="button" id="assistant-cancel" data-testid="assistant-cancel" class="term-btn" hidden>Cancelar</button>
+              <button type="submit" id="assistant-send" data-testid="assistant-send" class="term-btn">Enviar pergunta</button>
+            </div>
+            <small class="assistant-hint">Somente leitura, dentro da pasta do projeto. Cada pergunta é independente.</small>
+          </form>
+        </aside>
+
         <section id="terminal-panel" aria-label="Console de Terminais Integrados">
           <div id="terminal-header">
             <div class="terminal-header-left">

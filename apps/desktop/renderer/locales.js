@@ -11,6 +11,20 @@
   const ORDER = ["pt", "en", "es", "fr", "de", "ja", "zh", "it"];
   const ROWS = [
     // ---- navegação e barra de ferramentas
+    // ---- assistente do workspace
+    ["Assistente", "Assistant", "Asistente", "Assistant", "Assistent", "アシスタント", "助手", "Assistente"],
+    ["Assistente do workspace: conversa com o agente (somente leitura)", "Workspace assistant: chat with the agent (read-only)", "Asistente del espacio de trabajo: conversa con el agente (solo lectura)", "Assistant de l'espace de travail : discussion avec l'agent (lecture seule)", "Arbeitsbereich-Assistent: Chat mit dem Agenten (nur lesend)", "ワークスペースアシスタント: エージェントと会話（読み取り専用）", "工作区助手：与智能体对话（只读）", "Assistente del workspace: conversazione con l'agente (sola lettura)"],
+    ["Assistente do workspace", "Workspace assistant", "Asistente del espacio de trabajo", "Assistant de l'espace de travail", "Arbeitsbereich-Assistent", "ワークスペースアシスタント", "工作区助手", "Assistente del workspace"],
+    ["Cancelar", "Cancel", "Cancelar", "Annuler", "Abbrechen", "キャンセル", "取消", "Annulla"],
+    ["Fechar o assistente", "Close the assistant", "Cerrar el asistente", "Fermer l'assistant", "Assistent schließen", "アシスタントを閉じる", "关闭助手", "Chiudi l'assistente"],
+    ["Provedor do modelo", "Model provider", "Proveedor del modelo", "Fournisseur du modèle", "Modellanbieter", "モデルのプロバイダー", "模型提供方", "Provider del modello"],
+    ["Automático (Gemini, Groq, NVIDIA)", "Automatic (Gemini, Groq, NVIDIA)", "Automático (Gemini, Groq, NVIDIA)", "Automatique (Gemini, Groq, NVIDIA)", "Automatisch (Gemini, Groq, NVIDIA)", "自動 (Gemini, Groq, NVIDIA)", "自动（Gemini、Groq、NVIDIA）", "Automatico (Gemini, Groq, NVIDIA)"],
+    ["Pergunte sobre os arquivos do projeto…", "Ask about the project files…", "Pregunta sobre los archivos del proyecto…", "Posez une question sur les fichiers du projet…", "Frage zu den Projektdateien stellen…", "プロジェクトのファイルについて質問…", "询问有关项目文件的问题…", "Fai una domanda sui file del progetto…"],
+    ["Pergunta para o assistente", "Question for the assistant", "Pregunta para el asistente", "Question pour l'assistant", "Frage an den Assistenten", "アシスタントへの質問", "向助手提问", "Domanda per l'assistente"],
+    ["Conversa com o assistente", "Conversation with the assistant", "Conversación con el asistente", "Conversation avec l'assistant", "Unterhaltung mit dem Assistenten", "アシスタントとの会話", "与助手的对话", "Conversazione con l'assistente"],
+    ["Limpar conversa", "Clear conversation", "Borrar conversación", "Effacer la conversation", "Unterhaltung löschen", "会話をクリア", "清除对话", "Cancella conversazione"],
+    ["Enviar pergunta", "Send question", "Enviar pregunta", "Envoyer la question", "Frage senden", "質問を送信", "发送问题", "Invia domanda"],
+    ["Somente leitura, dentro da pasta do projeto. Cada pergunta é independente.", "Read-only, inside the project folder. Each question is independent.", "Solo lectura, dentro de la carpeta del proyecto. Cada pregunta es independiente.", "Lecture seule, dans le dossier du projet. Chaque question est indépendante.", "Nur lesend, innerhalb des Projektordners. Jede Frage ist unabhängig.", "読み取り専用で、プロジェクトフォルダー内のみ。各質問は独立しています。", "只读，仅限项目文件夹内。每个问题相互独立。", "Sola lettura, dentro la cartella del progetto. Ogni domanda è indipendente."],
     ["Espaços de Trabalho", "Workspaces", "Espacios de trabajo", "Espaces de travail", "Arbeitsbereiche", "ワークスペース", "工作区", "Spazi di lavoro"],
     ["Adicionar projeto de uma pasta…", "Add project from a folder…", "Añadir proyecto desde una carpeta…", "Ajouter un projet depuis un dossier…", "Projekt aus Ordner hinzufügen…", "フォルダーからプロジェクトを追加…", "从文件夹添加项目…", "Aggiungi progetto da una cartella…"],
     ["Configurações", "Settings", "Configuración", "Paramètres", "Einstellungen", "設定", "设置", "Impostazioni"],

@@ -61,12 +61,15 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<LoopResul
     return { status, answer, turns, toolLog, models, ...(error === undefined ? {} : { error }) };
   };
 
+  const cancelled = (turn: number) => finish("cancelled", "", turn, "cancelado pelo usuário");
   for (let turn = 1; turn <= maxTurns; turn++) {
+    if (options.signal?.aborted) return cancelled(turn - 1);
     emit({ kind: "turn", turn, model: options.model.id });
     let reply: ModelReply;
     try {
       reply = await options.model.chat({ messages, tools: options.tools.map((t) => t.spec), ...(options.signal ? { signal: options.signal } : {}) });
     } catch (err) {
+      if (options.signal?.aborted) return cancelled(turn);
       return finish("model_error", "", turn, redactString(err instanceof Error ? err.message : String(err)));
     }
     models.push(options.model.id);
@@ -75,6 +78,7 @@ export async function runAgentLoop(options: AgentLoopOptions): Promise<LoopResul
 
     messages.push({ role: "assistant", content: reply.text, toolCalls: reply.toolCalls });
     for (let i = 0; i < reply.toolCalls.length; i++) {
+      if (options.signal?.aborted) return cancelled(turn);
       const call = reply.toolCalls[i]!;
       const entryBase = { turn, tool: call.name, args: argsPreview(call.arguments) };
       let output: string;

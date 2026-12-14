@@ -168,6 +168,26 @@ describe("ferramentas: somente leitura e confinadas ao workspace", () => {
     }
   });
 
+  it("read_file também nega .git/config (URL com token), .aws, .ssh, .npmrc, .pypirc, credenciais e keystores", async () => {
+    const root = makeWorkspace({
+      ".git/config": `[remote "origin"]
+	url = https://user:${SECRET}@example.com/r.git`,
+      ".aws/credentials": `aws_secret_access_key = ${SECRET}`,
+      "app/.ssh/known": SECRET,
+      ".pypirc": `password: ${SECRET}`,
+      "infra/prod.tfvars": `token = "${SECRET}"`,
+      "android/release.keystore": SECRET,
+      "credentials.json": SECRET,
+      "docs/ok.txt": "texto comum",
+    });
+    for (const path of [".git/config", ".aws/credentials", "app/.ssh/known", ".pypirc", "infra/prod.tfvars", "android/release.keystore", "credentials.json"]) {
+      const { entry, seen } = await run(root, "read_file", { path });
+      expect(entry.ok, path).toBe(false);
+      expect(seen, path).not.toContain(SECRET);
+    }
+    expect((await run(root, "read_file", { path: "docs/ok.txt" })).entry.ok).toBe(true); // o resto continua legível
+  });
+
   it("scan_secrets aponta as linhas e nunca devolve o segredo (funciona até no .env)", async () => {
     const root = makeWorkspace({ ".env": `A=1\nAPI_KEY=${SECRET}\nB=2` });
     const { entry, seen } = await run(root, "scan_secrets", { path: ".env" });

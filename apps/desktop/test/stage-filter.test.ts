@@ -30,10 +30,20 @@ function relativeImports(file: string): string[] {
   const found = new Set<string>();
   for (const m of src.matchAll(/(?:from\s+|import\s*\(\s*|require\(\s*)[`"'](\.{1,2}\/[^`"'?]+)/g)) found.add(m[1]!);
   for (const m of src.matchAll(/^import\s+[`"'](\.{1,2}\/[^`"'?]+)/gm)) found.add(m[1]!);
-  return [...found].map((r) => resolve(dirname(file), r));
+  // Import dinâmico com `${...}` (idiomas do instalador) não é um arquivo: os arquivos reais são checados no teste dos idiomas.
+  return [...found].filter((r) => !r.includes("${")).map((r) => resolve(dirname(file), r));
 }
 
 describe("empacotamento: o que o app carrega entra no pacote", () => {
+  it("os idiomas do instalador (import dinâmico por código) existem e passam pelo filtro", async () => {
+    const { stageFilter } = await load();
+    const keep = stageFilter(DESKTOP);
+    const dir = join(DESKTOP, "renderer/installer/locales");
+    const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    for (const f of files) expect(keep(join(dir, f)), `${f} ficaria FORA do pacote`).toBe(true);
+  });
+
   it("scripts e estilos do index.html existem e passam pelo filtro (inclui locales-messages.js e format.js)", async () => {
     const { stageFilter } = await load();
     const keep = stageFilter(DESKTOP);

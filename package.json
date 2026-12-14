@@ -9,11 +9,13 @@
   "scripts": {
     "test": "pnpm -r --workspace-concurrency=1 test",
     "typecheck": "pnpm -r typecheck",
+    "lint": "biome lint",
     "package:win": "node scripts/package-windows.mjs",
     "package:unix": "node scripts/package-unix.mjs"
   },
   "license": "MIT",
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.5",
     "rcedit": "5.0.2",
     "typescript": "^7.0.2",

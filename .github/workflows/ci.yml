@@ -1,0 +1,79 @@
+# Integração contínua: roda a cada push na main e a cada pull request.
+# O build completo (3 sistemas + pacote) continua manual em build.yml.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    name: lint, tipos e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (Biome)
+        run: pnpm lint
+      - name: Tipos
+        run: pnpm -r typecheck
+      - name: Testes do núcleo
+        run: pnpm --filter @calixto/core test
+      - name: Testes do agente com ferramentas, injection, rodízio e evals (sem terminal)
+        working-directory: packages/agents
+        run: pnpm exec vitest run test/agent-loop.test.ts test/agent-loop-injection.test.ts test/agent-loop-router.test.ts test/agent-loop-http.test.ts test/agent-loop-evals.test.ts test/review-agent.test.ts
+
+  agentes-windows:
+    name: suíte completa do daemon (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # recruit-terminal.test.ts abre terminais reais (ConPTY) e o runner hospedado do GitHub não tem console
+      # ("AttachConsole failed" no log), então ele roda só na máquina do desenvolvedor (pnpm --filter @calixto/agents test).
+      - run: pnpm --filter @calixto/agents exec vitest run --exclude test/recruit-terminal.test.ts
+
+  revisao-ia:
+    name: revisão por IA
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Revisar o diff (sem chave configurada, é pulado)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node --disable-warning=ExperimentalWarning scripts/review-agent.mjs "${{ github.base_ref }}"

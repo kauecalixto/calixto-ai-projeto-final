@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { openDatabase, createContext, type Db } from "@calixto/core";
+import { openDatabase, createContext, } from "@calixto/core";
 import { AgentsClient } from "@calixto/protocol/client";
 import { AgentsDaemon } from "../src/index.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

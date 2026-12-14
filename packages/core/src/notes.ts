@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { inTransaction } from "./db.ts";
 import { ForbiddenError, NotFoundError, ValidationError, type Context } from "./context.ts";
-import { listConnections, listNodes, updateNode, addNode, type CanvasNode } from "./nodes.ts";
+import { listConnections, listNodes, updateNode, addNode, } from "./nodes.ts";
 import { listAgents } from "./agents.ts";
 import { appendEvent } from "./events.ts";
 

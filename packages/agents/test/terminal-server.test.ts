@@ -1,13 +1,13 @@
-import { execSync } from "node:child_process";
+
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import net, { type Socket } from "node:net";
+import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createContext, openDatabase } from "@calixto/core";
-import { PROTOCOL_VERSION, type WireEvent } from "@calixto/protocol";
-import { AgentsClient, AgentsError } from "@calixto/protocol/client";
+import { type WireEvent } from "@calixto/protocol";
+import { AgentsClient, } from "@calixto/protocol/client";
 import { AgentsDaemon, type AgentsDaemonOptions } from "../src/server.ts";
 import { PtyManager } from "../src/pty/manager.ts";
 import { truncateScrollback } from "../src/handlers.ts";

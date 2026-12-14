@@ -1,5 +1,5 @@
 import { statSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { resolve, join, basename, relative } from "node:path";
+import { resolve, join, relative } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ForbiddenError, ValidationError } from "@calixto/core";

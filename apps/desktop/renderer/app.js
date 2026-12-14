@@ -7246,6 +7246,8 @@ const LANG_ENGINE = (() => {
     const kind = e.target.value;
     const patch = { kind };
     if (kind === "lmstudio" && !$("lang-url").value.trim()) patch.baseUrl = "http://127.0.0.1:1234/v1";
+    // escolher NVIDIA, Groq ou Google já é a decisão de usar o serviço: liga o envio (o "Projeto privado" continua bloqueando)
+    if (kind === "nvidia" || kind === "groq" || kind === "google") patch.allowExternal = true;
     void save({ provider: patch });
   });
   $("lang-url").addEventListener("change", (e) => void save({ provider: { baseUrl: e.target.value.trim() } }));

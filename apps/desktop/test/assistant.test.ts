@@ -582,6 +582,7 @@ describe("painel do Assistente (conversa com o agent.loop)", () => {
       await page.selectOption("[data-testid=lang-provider]", kind);
       await page.waitForFunction((u) => (document.querySelector("[data-testid=lang-url]") as HTMLInputElement).value === u, url);
       expect(await page.locator("[data-testid=lang-model]").inputValue()).toBe(model);
+      expect(await page.locator("[data-testid=lang-external]").isChecked()).toBe(true); // escolher o provedor já liga o envio
       expect(await page.locator("[data-testid=lang-url]").isDisabled()).toBe(true); // endereço fixo: não dá para apontar o texto para outro lugar
       expect(await page.locator("[data-testid=lang-model]").isDisabled()).toBe(false);
     }

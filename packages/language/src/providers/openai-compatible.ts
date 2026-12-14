@@ -11,6 +11,8 @@ export interface OpenAiCompatibleOptions {
   readonly apiKey?: string;
   readonly fetch?: typeof fetch;
   readonly maxResponseChars?: number;
+  /** Campos extras fixos no corpo do pedido (ex.: desligar o "raciocínio" de modelos que pensam antes de responder). Nunca vêm da tela. */
+  readonly extraBody?: Readonly<Record<string, unknown>>;
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
@@ -70,6 +72,7 @@ export class OpenAiCompatibleProvider implements TranslationProvider {
   private readonly apiKey: string | undefined;
   private readonly doFetch: typeof fetch;
   private readonly maxChars: number;
+  private readonly extraBody: Readonly<Record<string, unknown>>;
 
   constructor(o: OpenAiCompatibleOptions) {
     if (o.kind === "local" && !isLoopbackUrl(o.baseUrl)) {
@@ -84,6 +87,7 @@ export class OpenAiCompatibleProvider implements TranslationProvider {
     this.apiKey = o.apiKey;
     this.doFetch = o.fetch ?? fetch;
     this.maxChars = o.maxResponseChars ?? 200_000;
+    this.extraBody = o.extraBody ?? {};
   }
 
   supports(_from: DetectedLang, _to: Lang): boolean {
@@ -111,6 +115,7 @@ export class OpenAiCompatibleProvider implements TranslationProvider {
       method: "POST",
       headers: this.headers(),
       body: JSON.stringify({
+        ...this.extraBody,
         model: this.model,
         temperature: 0,
         stream: false,

@@ -72,7 +72,10 @@ export class LanguageService {
           // O ambiente do daemon (nunca a tela) pode apontar para outro servidor, por exemplo um local em testes.
           const override = process.env[`CALIXTO_${s.provider.kind.toUpperCase()}_BASE_URL`];
           const baseUrl = override && /^https?:\/\//.test(override) ? override : s.provider.baseUrl;
-          reg.register(new OpenAiCompatibleProvider({ id: "api", kind: "external", baseUrl, model: s.provider.model, apiKey: cloudKey }));
+          // Os modelos da NVIDIA "pensam" antes de responder (de 2 a 20 s e mais de mil tokens por frase). Tradução não precisa
+          // disso: com o raciocínio desligado a mesma frase leva menos de 1 s.
+          const extraBody = s.provider.kind === "nvidia" ? { chat_template_kwargs: { enable_thinking: false } } : undefined;
+          reg.register(new OpenAiCompatibleProvider({ id: "api", kind: "external", baseUrl, model: s.provider.model, apiKey: cloudKey, ...(extraBody ? { extraBody } : {}) }));
         }
       } else if (s.provider.kind === "lmstudio") {
         reg.register(lmStudioProvider({ model: s.provider.model, baseUrl: s.provider.baseUrl }));

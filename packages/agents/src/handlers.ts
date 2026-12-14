@@ -30,6 +30,7 @@ import type { PortalBridge, PortalOp } from "./portal-bridge.ts";
 import { inspectSkill, installSkill, removeSkill, skillsStatus } from "./skills.ts";
 import { defaultRuntimeRegistry } from "./runtimes/registry.ts";
 import { ApiRunner } from "./providers/api-runner.ts";
+import { DEFAULT_PROVIDER_ORDER, buildRotation, createWorkspaceTools, runAgentLoop } from "./loop/index.ts";
 
 export interface Services {
   readonly pty: PtyManager;
@@ -802,6 +803,25 @@ export const handlers: Handlers = {
   "provider.execute": async (ctx, p) => {
     const runner = new ApiRunner(ctx, enc);
     return await runner.execute(definedOnly(p) as any);
+  },
+
+  // Agente com ferramentas somente leitura, confinadas ao projeto do workspace (ver loop/).
+  "agent.loop": async (ctx, p) => {
+    const runner = new ApiRunner(ctx, enc);
+    const model = buildRotation(p.providers ?? DEFAULT_PROVIDER_ORDER, (provider) => runner.resolveApiKey(provider));
+    const result = await runAgentLoop({
+      model,
+      tools: createWorkspaceTools(projectRoot(ctx, p.workspaceId)),
+      prompt: p.prompt,
+      ...(p.maxTurns === undefined ? {} : { maxTurns: p.maxTurns }),
+    });
+    appendEvent(ctx, {
+      workspaceId: p.workspaceId,
+      kind: "agent.loop",
+      actor: "agent",
+      payload: { status: result.status, turns: result.turns, models: result.models, tools: result.toolLog.map((t) => ({ tool: t.tool, ok: t.ok, refusedReason: t.refusedReason ?? null })) },
+    });
+    return { ...result, models: [...result.models], toolLog: result.toolLog.map((t) => ({ ...t })) };
   },
 
   // File Explorer & Git Handlers (Parte J - Requirements 31 & 32)

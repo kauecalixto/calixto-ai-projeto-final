@@ -13,6 +13,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
     "test": "vitest run",
+    "eval:real": "node --disable-warning=ExperimentalWarning --env-file-if-exists=../../.env evals/run-real.ts",
     "typecheck": "tsc --noEmit -p ."
   }
 }

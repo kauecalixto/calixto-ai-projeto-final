@@ -5,9 +5,9 @@ Plataforma desktop para Windows com canvas infinito, workspaces ilimitados, agen
 **Estado: Etapa A (fundação) praticamente concluída; falta o gerenciador de terminais (Etapa C) para fechar AC-004.4.** Existem o núcleo `@calixto/core` (workspaces, nós, conexões, log de eventos, migrações), o contrato `@calixto/protocol` (zod) e o daemon `@calixto/agents` (named pipe + token). O núcleo já tem cofre de segredos (DPAPI), backup com restauração e quarentena de banco corrompido. Há um app Electron mínimo (lista de workspaces, câmera por workspace, notas) com segurança testada em Electron real. Ainda **não há** terminais nem agentes.
 
 ## Baixar o executável (Windows)
-- **Instalador atual (com o Assistente e o cancelamento):** [Calixto-AI-Setup-0.1.0.exe](https://github.com/kauecalixto/CalixtoAI/releases/download/v0.1.0-assistente/Calixto-AI-Setup-0.1.0.exe) (cerca de 175 MB) — página da versão: https://github.com/kauecalixto/CalixtoAI/releases/tag/v0.1.0-assistente
-- SHA-256: `8761d584acf96960eef0e73683171f68d758357c002dd53a120eca01894af7d9`
-- Gerado a partir da `main` deste repositório (commit `4ef32cd`, sem alterações locais). Para gerar você mesmo: `pnpm install`, `node apps/desktop/node_modules/electron/install.js` e `pnpm package:win` (saída em `dist/`).
+- **Instalador atual (com o Assistente e o cancelamento):** [Calixto-AI-Setup-0.1.0.exe](https://github.com/kauecalixto/CalixtoAI/releases/download/v0.1.1-chaves/Calixto-AI-Setup-0.1.0.exe) (cerca de 175 MB) — página da versão: https://github.com/kauecalixto/CalixtoAI/releases/tag/v0.1.1-chaves
+- SHA-256: `e127358917e62eb9cf0d90cdbd0630694ee40abc97378a8fc862f68db08a0eab`
+- Gerado a partir da `main` deste repositório (commit `2f24775`, sem alterações locais). Para gerar você mesmo: `pnpm install`, `node apps/desktop/node_modules/electron/install.js` e `pnpm package:win` (saída em `dist/`).
 - Só Windows. Há também um instalador antigo (29/10/2026, sem o Assistente) em https://github.com/kauecalixto/CalixtoAI.
 
 ## Documentação

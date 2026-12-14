@@ -1,6 +1,6 @@
 # Entrega do projeto final (PdA)
 
-Datas: apresentação e entrega em **17/12/2026** (última aula, 8 minutos por pessoa); correções e relatório individual até 21/12. Vídeo de pitch de até 3 minutos.
+Datas (conforme o formulário de entrega): entrega até **segunda-feira, 14/12/2026**; cada squad apresenta em **7 minutos** no dia 14/12. Vídeo de pitch de 2 a 3 minutos (YouTube, pode ser não listado).
 
 ## Para quem é
 Pessoas que trabalham com vários agentes de IA ao mesmo tempo e perdem o controle: qual agente está fazendo o quê, quem pode falar com quem, o que ele pode ler. O Calixto AI põe cada agente num terminal real em um canvas e usa os fios entre eles como permissões.
@@ -45,13 +45,13 @@ Três PRs empilhados no repositório `kauecalixto/calixto-ai-projeto-final` (cad
 
 **Fala do fechamento (sem exagero):** "O rodízio entre Gemini, Groq e NVIDIA está coberto por testes com servidor local; com modelo real eu mostro a NVIDIA rodando ao vivo."
 
-## Roteiro da apresentação (8 min)
+## Roteiro da apresentação (7 min)
 1. Dor e público (1 min). 2. Arquitetura: app, daemon, núcleo (1,5 min). 3. O loop do agente em código: `for`, ferramentas, limite, log (2 min). 4. Evals e prompt injection com mutação: mostrar um teste falhando quando a defesa é removida (2 min). 5. CI e histórico do Git (1 min). 6. Limites honestos e próximos passos (0,5 min).
 
 ## Formulário de entrega
 Executável para baixar (Windows, com o Assistente): https://github.com/kauecalixto/CalixtoAI/releases/download/v0.1.2-traducao/Calixto-AI-Setup-0.1.0.exe
 
-Repositório público, vídeo de pitch e usuário de cada integrante. **O código está em repositório privado e o público só tem o instalador: decidir antes do dia 17 se o código vai a público.**
+Repositório público (https://github.com/kauecalixto/calixto-ai-projeto-final), link do produto (página do instalador em https://github.com/kauecalixto/CalixtoAI/releases/tag/v0.1.2-traducao) e vídeo de pitch no YouTube (https://youtu.be/e3ZuP4_M1aU). Uma entrega por equipe.
 
 ## Limites (honestidade)
 Os testes automatizados usam modelos simulados (servidor HTTP local). Modelo real com **prova no repositório**: só a NVIDIA, com o `eval:real` (12/12) e uma conversa real pelo painel do Assistente.

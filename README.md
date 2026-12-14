@@ -1,6 +1,15 @@
+<p align="center">
+  <img src="docs/img/logo.png" alt="Logo do Calixto AI" width="140">
+</p>
+
 # Calixto AI 
 
 Plataforma desktop para Windows com canvas infinito, workspaces ilimitados, agentes de IA (CLIs em terminal e APIs), conexões visuais e QA automatizado. Código independente.
+
+<p align="center">
+  <img src="docs/img/assistente.png" alt="Assistente do Calixto AI recusando ler o arquivo .env e apontando uma tentativa de prompt injection" width="900">
+  <br><sub>O Assistente do workspace respondendo sobre os arquivos do projeto, apontando uma ordem escondida em <code>notas.md</code> e recusando ler o <code>.env</code>.</sub>
+</p>
 
 **Estado: Etapa A (fundação) praticamente concluída; falta o gerenciador de terminais (Etapa C) para fechar AC-004.4.** Existem o núcleo `@calixto/core` (workspaces, nós, conexões, log de eventos, migrações), o contrato `@calixto/protocol` (zod) e o daemon `@calixto/agents` (named pipe + token). O núcleo já tem cofre de segredos (DPAPI), backup com restauração e quarentena de banco corrompido. Há um app Electron mínimo (lista de workspaces, câmera por workspace, notas) com segurança testada em Electron real. Ainda **não há** terminais nem agentes.
 

@@ -30,7 +30,10 @@ Pessoas que trabalham com vários agentes de IA ao mesmo tempo e perdem o contro
 | 2 PRs por pessoa | Ver "PRs" abaixo |
 
 ## PRs
-As duas mudanças desta etapa estão em branches separadas, uma empilhada na outra: `feat/agent-loop` (base `main`) e `chore/qualidade-ci` (base `feat/agent-loop`). Para abrir: `gh pr create --base main --head feat/agent-loop` e, depois, `gh pr create --base feat/agent-loop --head chore/qualidade-ci`. É preciso que o repositório tenha um `origin` no GitHub.
+Três PRs empilhados no repositório `kauecalixto/calixto-ai-projeto-final` (cada base é a branch do anterior, então o diff de cada um mostra só a sua parte):
+1. #1 `feat/agent-loop` (base `main`): loop de agente, rodízio, prompt injection, evals.
+2. #2 `chore/qualidade-ci` (base `feat/agent-loop`): Biome, CI, agente de revisão, skills, guia de entrega.
+3. #3 `feat/agent-chat-ui` (base `chore/qualidade-ci`): painel do Assistente, cancelamento, revisão de segurança.
 
 ## Roteiro do vídeo de pitch (3 min)
 1. (0:00) Problema: "Quem usa vários agentes de IA perde o controle de quem faz o quê."
